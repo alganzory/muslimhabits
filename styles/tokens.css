@@ -1,0 +1,56 @@
+/* MuslimHabits design tokens
+   Palette and type sampled from the Claude brand site. */
+
+@import url("https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter:wght@400;500;600&display=swap");
+
+:root {
+  /* Core */
+  --color-ink: #141414; /* page background */
+  --color-surface: #2a2a29; /* cards, chips, inputs */
+  --color-border: #474643;
+  --color-cream: #f9f8f4; /* primary text, light surfaces */
+  --color-muted: #7b7b74; /* secondary text */
+
+  /* Accent */
+  --color-clay: #be5b3d; /* buttons, active states */
+  --color-clay-deep: #b85e43; /* large fills, illustration */
+  --color-clay-soft: #dcaa99; /* hover tint, subtle highlights */
+
+  /* Semantic */
+  --bg: var(--color-ink);
+  --fg: var(--color-cream);
+  --fg-muted: var(--color-muted);
+  --accent: var(--color-clay);
+  --accent-fg: var(--color-cream);
+
+  /* Type */
+  --font-display: "Newsreader", "Tiempos Headline", Georgia, "Times New Roman",
+    serif;
+  --font-body: "Inter", "Styrene B", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Helvetica, Arial, sans-serif;
+
+  --weight-display: 400;
+  --weight-body: 400;
+  --weight-emphasis: 500;
+
+  --tracking-display: -0.02em;
+  --leading-display: 1.05;
+  --leading-body: 1.55;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-weight: var(--weight-body);
+  line-height: var(--leading-body);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+}
