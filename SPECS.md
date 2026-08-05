@@ -10,6 +10,7 @@ It allows users to create recurring habits such as:
 * Reading morning adhkar
 * Reading evening adhkar
 * Reading Surah Al-Kahf every Friday
+* Fasting Monday and Thursday
 * Any custom religious or personal habit
 
 Each scheduled habit has a binary state for its current occurrence:
@@ -51,7 +52,7 @@ These decisions define the v1 behavior:
 * Provide useful Islamic habit presets.
 * Let users create custom recurring habits.
 * Support flexible daily and weekly schedules.
-* Provide browser reminders when permission is granted.
+* Provide in-app reminders while the application is open.
 * Show simple streak and completion statistics.
 * Store each user’s data securely and privately.
 * Provide a complete Arabic and English experience.
@@ -65,7 +66,7 @@ A new user should be able to:
 3. Reach the Today screen.
 4. Complete a habit.
 5. Create a custom habit.
-6. Enable a browser reminder.
+6. Set a reminder on a habit.
 
 This should require no explanation outside the interface.
 
@@ -109,6 +110,17 @@ The following are explicitly outside v1:
 * Automatic habit suggestions
 * Data sharing between users
 
+### Deferred to v2
+
+These were in scope in an earlier draft and were cut to keep v1 to a weekend or two. They are listed in the order they would be added back:
+
+1. **Web push notifications** — delivery while the application is closed. This requires a service worker, VAPID credentials, a subscription table, a delivery ledger, a denormalized `next_reminder_at` kept fresh by triggers, and a cron worker with per-subscription fan-out and deduplication. It was over half the original build, and it does not work on iOS without an installed PWA. v1 ships in-app reminders instead — see 7.9.
+2. **Longest streak, seven-day completion rate, and the dedicated Stats screen.** Longest streak is what forces a full-history walk. Current streak and a thirty-day rate cover the felt need and fit on cards the user already sees.
+3. **Excluding archived periods from statistics.** Needs either an archive-period table or an `activated_on` column. v1 accepts the inaccuracy.
+4. **Manual habit reordering.**
+5. **Database-stored, admin-editable presets.**
+6. **Mandatory email verification.**
+
 ---
 
 ## 5. Users and Data Ownership
@@ -120,12 +132,11 @@ A user may only access:
 * Their own profile
 * Their own habits
 * Their own completions
-* Their own browser notification subscriptions
 * Their own statistics
 
 Users cannot access another user’s data, even by directly calling the API or changing an identifier in a URL.
 
-Habit presets are global read-only templates. They do not contain user activity.
+Habit presets are application constants defined in code, not user data. They do not contain user activity.
 
 When a user selects a preset, the application creates a new private habit associated with that user.
 
@@ -140,10 +151,10 @@ A user-owned recurring item that can be completed on scheduled days.
 A habit contains:
 
 * Display title
-* Optional preset reference
+* Optional preset slug
 * Scheduled weekdays
 * Optional reminder time
-* Reminder enabled state
+* Start date, the local date on which it was created
 * Creation timestamp
 * Archive state
 
@@ -151,19 +162,17 @@ A habit contains:
 
 A predefined habit template supplied by MuslimHabits.
 
+Presets are a TypeScript constant, not a database table. They change by deploy, which is consistent with admin-facing content management being a non-goal. A habit stores the slug it came from.
+
 Initial preset set:
 
-1. Read Qur’an
-2. Morning Adhkar
-3. Evening Adhkar
-4. Read Surah Al-Kahf
-
-Default schedules:
-
-* Read Qur’an: every day
-* Morning Adhkar: every day
-* Evening Adhkar: every day
-* Read Surah Al-Kahf: Friday
+| Slug             | English                | Default schedule |
+| ---------------- | ---------------------- | ---------------- |
+| `quran`          | Read Qur’an            | Every day        |
+| `adhkar-morning` | Morning Adhkar         | Every day        |
+| `adhkar-evening` | Evening Adhkar         | Every day        |
+| `kahf`           | Read Surah Al-Kahf     | Friday           |
+| `fast-mon-thu`   | Fast Monday & Thursday | Monday, Thursday |
 
 Preset reminder times should be disabled by default. The user may enable and choose a time before adding the habit.
 
@@ -175,7 +184,8 @@ Each preset must contain:
 * English description, where needed
 * Arabic description, where needed
 * Default weekdays
-* Display order
+
+Slugs are permanent. Renaming or reordering presets must never change an existing habit.
 
 ### 6.3 Schedule
 
@@ -185,11 +195,17 @@ Supported interface options:
 
 * Every day
 * Weekdays
-* Weekends
-* Once per week
+* Weekend
 * Custom days
 
 The Custom option displays seven selectable weekday buttons.
+
+Weekdays and Weekend mean different things by locale, and the presets follow the locale rather than a single hardcoded pair:
+
+* `en` — Weekdays is Monday to Friday; Weekend is Saturday and Sunday.
+* `ar` — Weekdays is Sunday to Thursday; Weekend is Friday and Saturday.
+
+The weekday buttons start the week on Sunday in `en` and on Saturday in `ar`. Both are shortcuts that fill the same array; the user can always adjust the result in Custom.
 
 Internally, all of these options produce the same structure: an array of weekdays.
 
@@ -201,7 +217,7 @@ Example:
 }
 ```
 
-Use one consistent weekday convention across the application. Recommended:
+One weekday convention is used across the entire application. It matches both JavaScript `getDay()` and Postgres `extract(dow)`, so no translation layer exists anywhere:
 
 * 0: Sunday
 * 1: Monday
@@ -224,7 +240,7 @@ A habit has no more than one occurrence per date.
 Occurrences do not need to be stored in the database. They are calculated using:
 
 * Habit schedule
-* Habit creation date
+* Habit start date
 * Habit archive date
 * User timezone
 * Completion records
@@ -238,6 +254,7 @@ A completion can only be created when:
 * The user owns the habit.
 * The habit is active.
 * The current local weekday is included in the habit’s schedule.
+* The current local date is on or after the habit’s start date.
 * No completion already exists for that habit and date.
 
 Once created, a completion cannot be updated or deleted.
@@ -246,9 +263,12 @@ Once created, a completion cannot be updated or deleted.
 
 A reminder belongs to a habit and consists of:
 
-* Enabled or disabled
-* One local time, such as `07:30`
+* One local time, such as `07:30`, or none at all
 * The habit’s existing scheduled weekdays
+
+A habit has a reminder when its reminder time is set; there is no separate enabled flag.
+
+In v1 a reminder does three things: it orders the Today list, it appears on the habit card, and it fires a browser notification while the application is open. It cannot reach a user whose browser is closed — see 7.9.
 
 Reminder time is not a deadline.
 
@@ -274,7 +294,9 @@ Not supported:
 * Magic links
 * Phone login
 
-After registration, the application creates a profile row for the user.
+Email verification is not required in v1. Password reset already proves ownership of the address when it matters, and requiring verification puts a step outside the interface between sign-up and the Today screen.
+
+A profile row is created by a trigger on `auth.users` insert, with `timezone` defaulting to `UTC` until onboarding saves the real value. The client never creates it.
 
 Unauthenticated users may only access authentication pages.
 
@@ -284,9 +306,9 @@ Authenticated users who have not completed onboarding are redirected to onboardi
 
 ## 7.2 Onboarding
 
-Onboarding contains three steps.
+Onboarding is a single screen with three sections and one Continue button. It is not a multi-step wizard: there is no per-step routing, no back navigation, and no partial save.
 
-### Step 1: Language
+### Language
 
 Options:
 
@@ -295,7 +317,7 @@ Options:
 
 Changing the language immediately changes interface direction and translations.
 
-### Step 2: Timezone
+### Timezone
 
 The application detects the browser’s IANA timezone.
 
@@ -307,11 +329,11 @@ Asia/Riyadh
 
 The detected timezone is selected by default.
 
-The user may change it from a searchable timezone list.
+The user may change it from a native `<select>` populated by `Intl.supportedValuesOf('timeZone')`, which gives type-to-search for free and needs no custom combobox.
 
 The timezone must be saved to the profile. Habit scheduling must not depend solely on the browser’s current timezone.
 
-### Step 3: Select habits
+### Select habits
 
 Display the preset habits as selectable cards.
 
@@ -326,9 +348,9 @@ The user may:
 * Select one or more presets
 * Continue without selecting a preset
 
-Selected presets create user-owned habits.
+Continue creates the selected habits, saves the locale and timezone, sets `onboarding_completed`, and lands on Today.
 
-Notification permission should not be requested during onboarding unless the user explicitly enables a reminder.
+Reminders are not configurable during onboarding — the cards are checkboxes only. Notification permission is therefore never requested here.
 
 ---
 
@@ -348,7 +370,9 @@ Habits should be ordered by:
 
 1. Reminder time, earliest first
 2. Habits without reminder times
-3. User-defined display order where applicable
+3. Creation timestamp, oldest first, as the final tiebreak
+
+Ordering is fully automatic. There is no manual reordering in v1.
 
 Each habit card shows:
 
@@ -370,7 +394,9 @@ After successful completion:
 * The completion action becomes disabled.
 * The completed timestamp may be shown.
 * The dashboard counts update immediately.
-* The state synchronizes across signed-in browser sessions.
+* Other open sessions pick the state up on their next refetch.
+
+Today refetches when the window regains focus. That is the whole cross-session synchronization mechanism — no realtime subscription, no polling. Switching to another tab and back is enough to see a completion made elsewhere.
 
 There is no undo action.
 
@@ -386,7 +412,7 @@ If the user has habits but none are scheduled today:
 
 > No habits are scheduled for today.
 
-The user may still navigate to Habits, Stats, or Settings.
+The user may still navigate to Habits or Settings.
 
 ---
 
@@ -405,11 +431,16 @@ The database function must:
 1. Read the authenticated user ID.
 2. Verify that the habit belongs to that user.
 3. Verify that the habit is not archived.
-4. Load the user’s timezone.
+4. Load the user’s timezone from the profile.
 5. Calculate the user’s current local date and weekday.
 6. Verify that the habit is scheduled today.
-7. Insert the completion if one does not already exist.
-8. Return the resulting completion.
+7. Verify that today is on or after the habit’s start date.
+8. Insert the completion if one does not already exist.
+9. Return the resulting completion.
+
+Steps 4 and 5 are the reason this function exists. `(now() at time zone tz)::date` is the only authority on what "today" means; the browser clock never is.
+
+Idempotence comes from the unique constraint, not from a prior read: step 8 is an insert with `on conflict (habit_id, occurrence_date) do nothing`, which is safe under genuinely concurrent requests where a read-then-write would not be.
 
 The function must be idempotent.
 
@@ -421,6 +452,7 @@ Possible error results:
 * Habit does not belong to user
 * Habit is archived
 * Habit is not scheduled today
+* Date precedes the habit’s start date
 * Completion already exists
 
 The UI should treat “completion already exists” as a successful completed state.
@@ -433,15 +465,17 @@ The Add Habit screen has two sections:
 
 ### Presets
 
-Displays all active presets.
+Displays all presets.
 
 Selecting a preset opens the habit form with:
 
-* Localized preset title
+* The preset title in the user’s current locale, copied into the title field
 * Default weekdays
-* Reminder disabled
+* No reminder
 
 The user may modify the title, schedule, and reminder before saving.
+
+The title is stored as a plain string at this point. A preset habit is not a live reference to its preset — see 7.6.
 
 ### Custom Habit
 
@@ -459,9 +493,11 @@ Validation:
 * Title is trimmed before saving.
 * Maximum title length: 80 characters.
 * At least one weekday is required.
-* Reminder time is required when reminders are enabled.
+* Reminder time is required when the reminder toggle is on.
 
-Duplicate titles are allowed.
+Each of these is also a database `check` constraint, not client-side validation alone, because clients write habit rows directly.
+
+Duplicate titles are allowed, as is adding the same preset more than once.
 
 A habit created on a scheduled day appears on Today immediately.
 
@@ -487,11 +523,11 @@ Examples:
 * If today is removed from an incomplete habit’s schedule, it disappears from Today.
 * If a habit was already completed today and its schedule is changed, its completion remains in history.
 * If today remains scheduled, the completed state remains visible.
-* Changing the reminder time updates the next scheduled reminder.
+* Changing the reminder time reschedules today’s in-app reminder if it has not fired yet.
 
-Editing a preset-derived habit does not modify the global preset.
+Editing a preset-derived habit does not modify the preset.
 
-If the title of a preset-derived habit is edited, the custom title is displayed in both language modes. Custom titles are not automatically translated.
+Habit titles are stored, never resolved. A preset habit's title is copied from the preset at creation in whichever locale was active, and switching the interface language afterwards does not retranslate it. This costs a user who onboards in English and later switches to Arabic an English title on their preset habits; they can edit it. The alternative — resolving titles through the preset at render time — reintroduces a null-title case, a lookup on every card, and a stale-slug failure mode, which is not worth it at five presets.
 
 ---
 
@@ -517,6 +553,8 @@ Archived habits appear in a separate Archived section.
 
 Users may restore an archived habit. Restoring makes it active immediately using its existing schedule.
 
+Archiving sets `archived_at`; restoring clears it. The span between the two is not recorded, so a habit that was archived for part of the last thirty days shows a lower completion rate after being restored. This is a known and accepted inaccuracy in v1 — recording archive spans properly is deferred.
+
 Permanent deletion is not included in v1.
 
 ---
@@ -532,6 +570,7 @@ Each row shows:
 * Title
 * Schedule summary
 * Reminder summary
+* Thirty-day completion rate
 * Edit action
 * Archive action
 
@@ -553,7 +592,11 @@ Each archived habit displays:
 
 ---
 
-## 7.9 Reminders and Browser Notifications
+## 7.9 Reminders and Notifications
+
+v1 has no server-side push. There is no service worker, no VAPID key pair, no stored subscription, and no scheduled worker. A reminder fires only while the application is open in a browser tab.
+
+This is a genuine limitation and the interface must be honest about it. A reminder is a nudge for someone who keeps the app open in a tab, not an alert that will reach a closed browser or a phone in a pocket. Copy that implies otherwise is a bug.
 
 ### Permission flow
 
@@ -561,8 +604,8 @@ The application must not request notification permission immediately after page 
 
 Permission is requested only when the user:
 
-1. Enables reminders for a habit, or
-2. Uses an explicit Enable Browser Notifications action in Settings.
+1. Saves a habit with a reminder time, or
+2. Uses an explicit Enable Notifications action in Settings.
 
 Possible permission states:
 
@@ -575,19 +618,23 @@ If permission is denied:
 
 * The application must not repeatedly trigger the browser permission request.
 * Settings should explain that permission must be changed from browser settings.
-* The habit reminder may remain configured, but the UI must show that browser notifications are blocked.
+* The habit reminder remains configured and visible, but the UI must show that notifications are blocked.
 
 ### Notification behavior
 
-When permission is granted:
+Reminders are scheduled in the page, with `setTimeout` and `new Notification()`. No service worker is involved.
 
-* Register a service worker.
-* Create a browser push subscription.
-* Store the subscription under the authenticated user.
-* Send one browser notification per due habit occurrence.
-* Do not notify when the habit has already been completed.
-* Do not notify more than once for the same habit, date, and browser subscription.
-* Clicking the notification opens the Today screen.
+The client builds its timer set on load, and rebuilds it whenever habits change or the window regains focus. A timer is created for every habit that is due today, is not yet completed, and whose reminder time is still in the future. When a timer fires, the client re-checks that the habit is still incomplete before showing anything.
+
+Rules:
+
+* At most one notification per habit per local date.
+* A reminder time that has already passed when the page loads fires nothing. There is no catch-up.
+* A habit completed before its timer fires is skipped.
+* Editing a reminder time reschedules it; archiving a habit cancels it.
+* Timers are cleared on sign out.
+* Fired reminders are recorded in `localStorage` keyed by habit and local date, so several open tabs do not each show the same notification.
+* Clicking the notification focuses the Today screen.
 * The notification title and body use the user’s selected language.
 
 Example English notification:
@@ -604,48 +651,30 @@ Example Arabic notification:
 حان وقت عادتك لهذا اليوم.
 ```
 
-### In-app reminder
-
-When the application is open at the reminder time, it may also show a lightweight in-app toast or banner.
-
 There is no notification inbox or notification history screen.
 
 ### Delivery limitations
 
-Browser notifications are best-effort. Delivery may be affected by:
+Reminders are best-effort. Delivery may be affected by:
 
-* Browser support
+* The application not being open at the reminder time, which is the common case
+* The tab being discarded or throttled by the browser
 * Operating-system notification settings
-* Battery-saving behavior
 * Revoked permission
-* Expired push subscriptions
-* Network availability
+* Browser support
 
-The interface must not promise exact guaranteed delivery.
+The interface must not promise guaranteed delivery. Where a reminder time is set, the UI should make clear that it fires only while MuslimHabits is open.
 
 ---
 
 ## 7.10 Statistics
 
-The Stats screen should remain simple.
+There is no Stats screen in v1. Statistics appear on the screens where they are already relevant:
 
-### Overall statistics
+* **Today** — completed and due counts for the day, and the current streak on each habit card.
+* **Habits** — the thirty-day completion rate on each active habit row.
 
-Display:
-
-* Completed today
-* Due today
-* Completion rate over the last 7 calendar days
-* Completion rate over the last 30 calendar days
-
-### Per-habit statistics
-
-For every active habit, display:
-
-* Current streak
-* Longest streak
-* Completions in the last 30 days
-* Completion rate in the last 30 days
+That is the whole set: current streak and a thirty-day completion rate. Longest streak, seven-day rates, and cross-habit aggregates are deferred; longest streak in particular is what forces a walk over the habit’s entire history.
 
 No charts are required.
 
@@ -661,14 +690,17 @@ completed scheduled occurrences
 elapsed scheduled occurrences
 ```
 
+The period is the last 30 local days: today and the 29 preceding dates.
+
 Rules:
 
-* Dates before the habit was created are excluded.
+* Dates before the habit’s start date are excluded.
 * Dates after the habit was archived are excluded.
 * Unscheduled dates are excluded.
 * The current day is excluded while the habit remains incomplete.
 * If the current scheduled habit is completed, today is included.
 * A period with zero elapsed scheduled occurrences displays `—`, not `0%`.
+* Days during which the habit sat archived and was later restored are **not** excluded. See 7.7.
 
 ### Current streak
 
@@ -686,10 +718,6 @@ Example:
 
 A habit scheduled Monday, Wednesday, and Friday was completed Monday and Wednesday. On Friday morning, its current streak remains 2. If Friday ends without completion, the streak becomes 0.
 
-### Longest streak
-
-The longest streak is the largest number of consecutive completed scheduled occurrences since the habit was created.
-
 Missed occurrences are calculated from the schedule; they do not require stored “missed” records.
 
 ---
@@ -701,7 +729,11 @@ Supported locales:
 * `en`
 * `ar`
 
-The selected locale is stored in the user profile.
+The selected locale is stored in the user profile, and mirrored to `localStorage` so the authentication screens — which render before a profile is readable — are translated too. Routes are not locale-prefixed.
+
+Translations are one flat JSON file per locale. No internationalization routing library is used.
+
+Layout uses Tailwind logical properties (`ps-`, `pe-`, `ms-`, `me-`, `text-start`) rather than left/right equivalents, from the first line of CSS onward. This is what makes RTL nearly free instead of a second pass over every screen.
 
 Arabic mode must include:
 
@@ -716,9 +748,9 @@ Arabic mode must include:
 
 English mode uses left-to-right layout.
 
-Preset titles and descriptions are translated.
+Preset titles and descriptions are translated **in the preset picker**, which reads them live from the constant.
 
-Custom habit titles are displayed exactly as entered and are not automatically translated.
+Once a habit exists, its title is a stored string and is displayed exactly as it was saved, in both language modes. This applies to custom habits and preset-derived habits alike — see 7.6.
 
 Language can be changed at any time from Settings.
 
@@ -740,7 +772,6 @@ Recommended route structure:
 /habits
 /habits/new
 /habits/:id/edit
-/stats
 /settings
 ```
 
@@ -750,7 +781,6 @@ Authenticated application navigation contains:
 
 * Today
 * Habits
-* Stats
 * Settings
 
 On narrow screens, use a bottom navigation bar.
@@ -758,6 +788,17 @@ On narrow screens, use a bottom navigation bar.
 On wider screens, a sidebar or top navigation may be used.
 
 The application should be responsive but does not need native-app-style gestures or installation prompts.
+
+### Settings
+
+Settings contains exactly:
+
+* Language
+* Timezone
+* Notification permission state, with an Enable Notifications action
+* Sign out
+
+There is no onboarding reset in v1.
 
 ---
 
@@ -809,12 +850,12 @@ The application should be responsive but does not need native-app-style gestures
 
 ## 9.5 Enable notifications
 
-1. User enables a reminder.
-2. Application explains that browser permission is required.
+1. User sets a reminder time on a habit and saves.
+2. Application explains that browser permission is required, and that reminders fire only while MuslimHabits is open.
 3. User selects Allow Notifications.
 4. Browser permission prompt appears.
-5. If granted, a push subscription is stored.
-6. If denied, the application displays blocked status without repeatedly prompting.
+5. If granted, the client schedules today’s remaining reminders.
+6. If denied, the application displays blocked status without repeatedly prompting. The reminder time stays saved.
 
 ## 9.6 Change language
 
@@ -822,8 +863,8 @@ The application should be responsive but does not need native-app-style gestures
 2. User selects Arabic.
 3. Locale is saved.
 4. Interface immediately changes to Arabic and RTL.
-5. Preset titles use Arabic translations.
-6. User-entered custom titles remain unchanged.
+5. System strings and the preset picker use Arabic.
+6. Titles of habits the user already created remain exactly as they were saved.
 
 ---
 
@@ -834,9 +875,9 @@ The application should be responsive but does not need native-app-style gestures
 ```sql
 profiles
 --------
-user_id uuid primary key references auth.users(id)
+user_id uuid primary key references auth.users(id) on delete cascade
 locale text not null default 'en'
-timezone text not null
+timezone text not null default 'UTC'
 onboarding_completed boolean not null default false
 created_at timestamptz not null default now()
 updated_at timestamptz not null default now()
@@ -845,32 +886,28 @@ updated_at timestamptz not null default now()
 Constraints:
 
 * `locale` must be `en` or `ar`.
-* `timezone` must contain a valid IANA timezone identifier.
+* `timezone` must contain a valid IANA timezone identifier, validated against `pg_timezone_names`.
+
+The row is inserted by a trigger on `auth.users`, so it always exists before the first authenticated request. `timezone` defaults to `UTC` for the window between registration and onboarding; onboarding overwrites it.
 
 ---
 
-## 10.2 `habit_presets`
+## 10.2 Presets
 
-```sql
-habit_presets
--------------
-id uuid primary key
-slug text unique not null
-title_en text not null
-title_ar text not null
-description_en text
-description_ar text
-days_of_week smallint[] not null
-sort_order integer not null default 0
-is_active boolean not null default true
-created_at timestamptz not null default now()
+No table. Presets are a TypeScript constant, shaped:
+
+```ts
+type Preset = {
+  slug: string           // permanent; stored on habits created from it
+  titleEn: string
+  titleAr: string
+  descriptionEn?: string
+  descriptionAr?: string
+  daysOfWeek: number[]   // 0–6
+}
 ```
 
-Constraints:
-
-* Every weekday value must be between 0 and 6.
-* `days_of_week` must contain at least one value.
-* Presets are read-only to normal users.
+Nothing about a preset is user data, so there is no RLS policy to write, no seed migration to keep in sync with the code, and no is-active state to reconcile against habits already created from a preset.
 
 ---
 
@@ -880,32 +917,34 @@ Constraints:
 user_habits
 -----------
 id uuid primary key default gen_random_uuid()
-user_id uuid not null references auth.users(id)
-preset_id uuid references habit_presets(id)
-custom_title text
+user_id uuid not null references auth.users(id) on delete cascade
+preset_slug text                        -- null for custom habits
+title text not null
 days_of_week smallint[] not null
-reminder_enabled boolean not null default false
-reminder_time time
-next_reminder_at timestamptz
-display_order integer not null default 0
+reminder_time time                      -- null means no reminder
+start_date date not null                -- local date at creation
 created_at timestamptz not null default now()
 updated_at timestamptz not null default now()
-archived_at timestamptz
+archived_at timestamptz                 -- null means active
 ```
 
 Title behavior:
 
-* A custom habit must have `custom_title`.
-* A preset-derived habit may use the preset’s localized title when `custom_title` is null.
-* Editing a preset-derived title stores the new value in `custom_title`.
+* `title` is always present. There is no null case and no join to resolve a display name.
+* A preset habit’s title is copied from the preset in the active locale at creation, then owned by the habit.
+* `preset_slug` is retained for provenance only. It never affects rendering.
 
 Constraints:
 
-* `custom_title` maximum length: 80 characters.
-* `days_of_week` must contain at least one value.
-* Weekday values must be between 0 and 6.
-* `reminder_time` is required when `reminder_enabled = true`.
-* `next_reminder_at` is a denormalized server-calculated value.
+```sql
+check (char_length(btrim(title)) between 1 and 80)
+check (array_length(days_of_week, 1) between 1 and 7)
+check (days_of_week <@ array[0,1,2,3,4,5,6]::smallint[])
+```
+
+`start_date` is set by a `before insert` trigger to `(now() at time zone <profile timezone>)::date` and never changes. It is what anchors statistics to a fixed date, so a user who relocates does not retroactively gain or lose occurrences. Deriving the same value from `created_at` and the *current* timezone would shift history on every move.
+
+Three columns from the earlier draft are gone: `reminder_enabled` (a null `reminder_time` says the same thing), `next_reminder_at` (nothing computes it without a push worker), and `display_order` (nothing sets it without manual reordering).
 
 ---
 
@@ -934,58 +973,7 @@ The `occurrence_date` is the user’s local date at completion time, not the dat
 
 ---
 
-## 10.5 `push_subscriptions`
-
-```sql
-push_subscriptions
-------------------
-id uuid primary key default gen_random_uuid()
-user_id uuid not null references auth.users(id)
-endpoint text unique not null
-p256dh text not null
-auth_key text not null
-user_agent text
-created_at timestamptz not null default now()
-last_seen_at timestamptz not null default now()
-revoked_at timestamptz
-```
-
-A user may have multiple subscriptions for different browsers or devices.
-
----
-
-## 10.6 `notification_deliveries`
-
-```sql
-notification_deliveries
------------------------
-id uuid primary key default gen_random_uuid()
-user_id uuid not null references auth.users(id)
-habit_id uuid not null references user_habits(id)
-subscription_id uuid not null references push_subscriptions(id)
-occurrence_date date not null
-scheduled_for timestamptz not null
-sent_at timestamptz
-status text not null
-error_message text
-created_at timestamptz not null default now()
-```
-
-Recommended unique constraint:
-
-```sql
-unique (habit_id, subscription_id, occurrence_date)
-```
-
-Possible status values:
-
-* `pending`
-* `sent`
-* `skipped_completed`
-* `failed`
-* `subscription_expired`
-
-This table is server-facing and does not need a user-visible screen.
+That is the entire schema: three tables. `push_subscriptions` and `notification_deliveries` belong to the deferred push work and are not created in v1.
 
 ---
 
@@ -1001,18 +989,6 @@ Users may:
 * Update their own profile
 
 Users may not read or update another profile.
-
-### Habit presets
-
-Authenticated users may:
-
-* Read active presets
-
-Normal users may not:
-
-* Insert presets
-* Update presets
-* Delete presets
 
 ### User habits
 
@@ -1039,57 +1015,22 @@ Users may not directly:
 * Update completions
 * Delete completions
 
-Insertion occurs exclusively through `complete_habit`.
-
-### Push subscriptions
-
-Users may:
-
-* Read their own subscriptions where necessary
-* Create their own subscription
-* Revoke their own subscription
-
-Users may not access another user’s subscription data.
-
-### Notification deliveries
-
-Client-side access should be denied.
-
-The reminder worker uses a trusted server or service-role context.
+Insertion occurs exclusively through `complete_habit`, which is `security definer` and therefore the only code path holding write access.
 
 ---
 
 ## 12. Reminder Architecture
 
-Recommended flow:
+Entirely client-side. There is no server component.
 
-1. Habit is created or updated.
-2. Server calculates `next_reminder_at` using:
+1. The client loads today’s habits.
+2. For each habit that is due today, has a reminder time, is incomplete, and whose reminder time is still ahead, it sets a timer.
+3. When a timer fires, the client re-checks completion state, checks the `localStorage` dedup key for that habit and local date, and shows one notification.
+4. The timer set is rebuilt on load, on window focus, and whenever habits change.
 
-   * User timezone
-   * Selected weekdays
-   * Reminder time
-3. A scheduled worker runs every one to five minutes.
-4. Worker fetches active habits whose `next_reminder_at` is due.
-5. For each habit:
+Nothing is persisted server-side about reminders beyond `reminder_time` itself. There is no delivery ledger, no subscription, and no state to reconcile — a reminder that did not fire simply did not fire.
 
-   * Calculate the local occurrence date.
-   * Check whether a completion already exists.
-   * Skip notification if completed.
-   * Fetch active push subscriptions.
-   * Send one push notification per subscription.
-   * Record delivery result.
-   * Calculate and save the following `next_reminder_at`.
-
-The worker may be implemented using:
-
-* Supabase scheduled functions or cron
-* A Supabase Edge Function or equivalent serverless function
-* Web Push with VAPID credentials
-
-The frontend must never contain private VAPID keys or service-role credentials.
-
-Failed or expired subscriptions should be marked revoked so they are not retried indefinitely.
+The v2 push design is the one this replaced: a server-computed `next_reminder_at`, a cron worker on a one-to-five-minute cadence, per-subscription fan-out, a delivery table for deduplication, and VAPID credentials held server-side only. If it is built, the frontend must never contain private VAPID keys or service-role credentials.
 
 ---
 
@@ -1105,9 +1046,9 @@ Recommended stack:
 * Supabase PostgreSQL
 * Supabase Row Level Security
 * Supabase database functions
-* Service worker
-* Web Push
-* A lightweight internationalization library
+* One flat JSON translation file per locale, no internationalization routing library
+
+Visual design tokens — colors, type, spacing — live in `styles/tokens.css`. Components reference the CSS variables rather than literal values.
 
 ### Date and timezone rules
 
@@ -1118,8 +1059,9 @@ Recommended stack:
 * Do not calculate completion eligibility using only the browser clock.
 * Store the local `occurrence_date` on completion.
 * Store `timezone_at_completion` for auditability.
+* Store `start_date` once, at creation, and never recompute it.
 * A timezone change affects future eligibility and reminders.
-* Existing completion dates must not be rewritten after a timezone change.
+* Existing completion dates and start dates must not be rewritten after a timezone change.
 
 ### Schedule calculations
 
@@ -1143,7 +1085,6 @@ The v1 system should comfortably support:
 
 * Dozens of habits per user
 * Several years of completion history
-* Multiple browser subscriptions per user
 
 No additional caching layer is required.
 
@@ -1179,15 +1120,11 @@ If a user attempts to complete a habit that was archived elsewhere, the server r
 
 ### Reminder fires after completion
 
-The reminder worker checks for a completion immediately before sending.
+The client re-checks completion state when the timer fires, not when it is scheduled. A habit completed in the meantime shows no notification.
 
-If completed, it records `skipped_completed`.
+### Reminder time passes while the application is closed
 
-### Reminder worker runs late
-
-The worker may send within a small grace period, such as 15 minutes.
-
-A significantly late reminder should be skipped rather than sent hours afterward.
+Nothing fires, then or later. Opening the app afterwards does not produce a catch-up notification, and the habit is still completable for the rest of the local day.
 
 ### Notification permission denied
 
@@ -1195,33 +1132,33 @@ The habit remains valid.
 
 The reminder configuration remains visible.
 
-The UI displays that browser notifications are blocked.
+The UI displays that notifications are blocked and that they must be re-enabled from browser settings.
 
-### Browser subscription expires
+### Two tabs open at the reminder time
 
-The failed subscription is marked expired or revoked.
-
-Other valid subscriptions continue receiving reminders.
+The `localStorage` key for that habit and local date means only the first tab to reach the timer shows a notification.
 
 ### User has two browsers
 
-Each active browser subscription receives the reminder.
+Both may show the reminder — `localStorage` is per browser profile, and there is no server-side ledger to coordinate them. Accepted.
 
-Completing the habit in one browser synchronizes the completed state to the other.
+Completing the habit in one browser reaches the other on its next focus refetch.
 
 ### Timezone changed
 
-Future reminder times are recalculated.
+Future eligibility and reminder scheduling use the new timezone immediately.
 
-Existing completion records retain their original occurrence date and recorded timezone.
+Existing completions retain their original occurrence date and recorded timezone, and existing habits retain their original `start_date`.
+
+A user who moves far enough west can see the same local date twice; the unique constraint still permits only one completion per habit per date. A user who moves east can skip a scheduled date entirely, which breaks a streak. Neither is worth special handling in v1.
 
 ### Habit added after its reminder time
 
 The habit may still be completed today if today is scheduled.
 
-No late notification is sent for that date.
+No notification fires for that date, since only future reminder times are scheduled.
 
-The first notification occurs on the next scheduled date.
+The first notification occurs on the next scheduled date the app is open.
 
 ### Habit schedule edited after completion
 
@@ -1256,14 +1193,15 @@ Display `—` rather than `0%`.
 * The application detects and saves an IANA timezone.
 * A user may select presets or skip.
 * Selected presets create private habits.
-* Completed onboarding is not shown again unless explicitly reset.
+* Completed onboarding is not shown again.
 
 ## Habits
 
 * A user can create a custom habit.
 * A user can add a preset habit.
-* A habit requires a title or preset title.
+* A habit requires a non-empty title after trimming.
 * A habit requires at least one scheduled weekday.
+* Both are rejected by the database, not only by the form.
 * A user can edit a habit.
 * A user can archive and restore a habit.
 * Archived habits do not appear on Today.
@@ -1280,39 +1218,40 @@ Display `—` rather than `0%`.
 * A habit cannot be completed for a future date.
 * A habit not scheduled today cannot be completed.
 * The completed state persists after refresh.
-* The completed state synchronizes across sessions.
+* A completion made in one session appears in another after that session regains focus.
+* Two simultaneous completion requests produce exactly one row.
 
 ## Statistics
 
 * Current streak is calculated using scheduled occurrences.
 * Unscheduled days do not break a streak.
 * A missed elapsed occurrence resets the current streak.
-* Longest streak is calculated correctly.
-* Seven-day completion rate is displayed.
-* Thirty-day completion rate is displayed.
-* Pre-creation dates are excluded.
+* Current streak is shown on each Today card.
+* Thirty-day completion rate is shown on each active Habits row.
+* Dates before `start_date` are excluded.
 * The current incomplete day is excluded until it ends.
-* Archived habit history is preserved.
+* A period with no elapsed occurrences shows `—`.
+* Completion history survives archiving and is visible again after restore.
 
 ## Notifications
 
-* Notification permission is requested only after a user action.
-* A browser subscription is stored only for the authenticated user.
-* An incomplete habit generates at most one notification per subscription and occurrence.
-* A completed habit does not generate a reminder.
-* Clicking a notification opens Today.
-* Denied permission is represented clearly in Settings.
+* Notification permission is requested only after a user action, never on page load.
+* An incomplete habit produces at most one notification per local date, across open tabs.
+* A habit completed before its reminder time produces no notification.
+* A reminder time already past when the application opens produces no notification.
+* Clicking a notification focuses Today.
+* Denied permission is represented clearly in Settings, and the reminder time stays saved.
 * The application does not repeatedly prompt after denial.
-* Expired subscriptions are disabled.
-* Changing schedule, time, timezone, or archive state recalculates reminders.
+* Changing a reminder time, schedule, or archive state reschedules or cancels the timer.
+* The interface states that reminders fire only while the application is open.
 
 ## Localization
 
 * Every system-controlled screen is available in English and Arabic.
 * Arabic mode uses RTL layout.
 * Navigation direction and directional icons are mirrored.
-* Preset titles change with the selected locale.
-* Custom titles remain exactly as entered.
+* The preset picker changes with the selected locale.
+* Saved habit titles remain exactly as entered, in both locales.
 * Dates and times are localized.
 
 ## Security
@@ -1321,7 +1260,7 @@ Display `—` rather than `0%`.
 * Direct client inserts into `habit_completions` are denied.
 * Completion creation occurs through the database function.
 * Direct completion updates and deletes are denied.
-* Service-role and private push credentials are never exposed to the browser.
+* The service-role key is never exposed to the browser, and `.env` is not committed.
 
 ---
 
@@ -1334,34 +1273,42 @@ At minimum, automated tests should cover:
 3. Selected-weekday habit ignores unscheduled days.
 4. User cannot complete an unscheduled habit.
 5. User cannot complete the same habit twice.
-6. Completion date is calculated using the profile timezone.
-7. Current incomplete day does not break a streak.
-8. Missed scheduled day resets a streak.
-9. Unscheduled days do not reset a streak.
-10. Habit creation date excludes earlier scheduled dates from statistics.
-11. Archived habit stops generating future occurrences.
-12. Reminder is skipped after completion.
-13. Notification delivery is deduplicated.
-14. Arabic locale changes document direction to RTL.
-15. One user cannot query another user’s habit or completion.
+6. Two concurrent `complete_habit` calls produce one row and two successes.
+7. Completion date is calculated using the profile timezone, not the server’s.
+8. Current incomplete day does not break a streak.
+9. Missed scheduled day resets a streak.
+10. Unscheduled days do not reset a streak.
+11. `start_date` excludes earlier scheduled dates from statistics.
+12. Archived habit stops generating future occurrences.
+13. Reminder is skipped when the habit is already complete.
+14. A reminder time in the past schedules no timer.
+15. Weekdays and Weekend produce different arrays under `en` and `ar`.
+16. Arabic locale changes document direction to RTL.
+17. One user cannot query another user’s habit or completion.
+18. A direct client insert into `habit_completions` is rejected.
 
 ---
 
-## 17. Open Questions
+## 17. Decisions and Open Items
 
-These do not block the core build, but should be decided before final polish:
+### Settled
 
-1. Should email verification be mandatory before users can access the application?
-2. Should restored habits retain their original creation date for statistics, or should the archived period simply be excluded?
-3. What exact Arabic wording should be used for preset names and notification messages?
-4. Should reminders be sent to every subscribed browser or only the most recently active browser?
-5. Should the four listed presets be the complete launch set?
-6. Should a user be able to reorder habits manually, or should reminder-time ordering be sufficient for v1?
+The questions this document previously left open are now decided, and the decisions are written into the sections above rather than kept here as options:
 
-Recommended v1 defaults:
+| Question | Decision | Where |
+| -------- | -------- | ----- |
+| Email verification before access | Not required in v1 | 7.1 |
+| What anchors a habit's history to a date | A `start_date` column, written once from the profile timezone | 10.3 |
+| Restored habits and archived periods | Archived spans are not recorded; the thirty-day rate dips. Accepted | 7.7 |
+| Reminders across browsers | No server push, so no fan-out. Timers are per browser | 7.9, 12 |
+| Manual habit reordering | Not in v1. Ordering is automatic | 7.3 |
+| Cross-session synchronization | Refetch on window focus | 7.3 |
+| Weekday and Weekend semantics | Locale-dependent | 6.3 |
+| Preset storage | A TypeScript constant, not a table | 6.2, 10.2 |
+| Preset habit titles | Copied at creation, never retranslated | 7.6 |
 
-* Require email verification.
-* Exclude archived periods while retaining the original creation date.
-* Send notifications to all active subscriptions.
-* Launch with only the four defined presets.
-* Order habits automatically and omit manual reordering.
+### Open
+
+1. **Arabic wording.** Preset titles, descriptions, and notification copy are not yet written. These will be drafted for review rather than guessed at — the terminology is religious and getting it slightly wrong is worse than shipping late.
+2. **The prayers.** `README.md` advertises the five daily prayers as trackable habits; they are deliberately not in the preset set. Five cards a day crowds the Today screen, and tracking them properly implies prayer times, which are a stated non-goal. Monday and Thursday fasting is included instead. Both are one-line changes to the preset constant if this is wrong.
+3. **`.env` is committed to the repository.** It is listed in `.gitignore`, but that has no effect on a file already tracked; it entered history in `d1842a8`. It needs `git rm --cached .env`, and any live credentials in it should be rotated.
