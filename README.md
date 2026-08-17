@@ -13,6 +13,40 @@ A web app for Muslims to track daily and weekly Islamic habits.
 
 Built as a web app — no install required.
 
+## Supabase
+
+Backend is Supabase (Postgres + Auth), wired through `@supabase/ssr` so the
+session lives in cookies and is readable on both sides of the render.
+
+### Setup
+
+1. `cp .env.example .env.local`
+2. Fill in the project URL and publishable key from the Supabase dashboard
+   (Settings → API).
+3. `npm run dev`, then open `/api/supabase-health` — it should report
+   `{"ok":true,"session":"anonymous"}`.
+
+### Clients
+
+| Where                                    | Import                                                 |
+| ---------------------------------------- | ------------------------------------------------------ |
+| Components, hooks, event handlers        | `createSupabaseBrowserClient` from `@/lib/supabase/client` |
+| `getServerSideProps`, API routes         | `createSupabaseServerClient` from `@/lib/supabase/server`  |
+
+```ts
+// pages/api/example.ts
+const supabase = createSupabaseServerClient(req, res);
+const { data } = await supabase.from("habits").select("*");
+```
+
+Create the server client fresh inside each request handler — never at module
+scope, or one visitor's session leaks into another's. Rely on Row Level
+Security for access control; the publishable key is public by design.
+
+Once tables exist, generate types with
+`npx supabase gen types typescript --project-id <id> > lib/supabase/database.types.ts`
+and pass `Database` as the type argument to both client factories.
+
 ## Design
 
 Dark, warm, and low-glare — a charcoal canvas with cream text and a single clay
