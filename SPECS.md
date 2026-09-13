@@ -1311,4 +1311,3 @@ The questions this document previously left open are now decided, and the decisi
 
 1. **Arabic wording.** Preset titles, descriptions, and notification copy are not yet written. These will be drafted for review rather than guessed at — the terminology is religious and getting it slightly wrong is worse than shipping late.
 2. **The prayers.** `README.md` advertises the five daily prayers as trackable habits; they are deliberately not in the preset set. Five cards a day crowds the Today screen, and tracking them properly implies prayer times, which are a stated non-goal. Monday and Thursday fasting is included instead. Both are one-line changes to the preset constant if this is wrong.
-3. **`.env` is committed to the repository.** It is listed in `.gitignore`, but that has no effect on a file already tracked; it entered history in `d1842a8`. It needs `git rm --cached .env`, and any live credentials in it should be rotated.
