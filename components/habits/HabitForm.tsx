@@ -28,17 +28,24 @@ import type { Weekday } from "@/lib/types";
  * The reminder toggle is pure UI state. There is no `reminder_enabled` column:
  * a habit has a reminder when `reminder_time` is set, and switching the toggle
  * off simply writes null (§6.6, §10.3).
+ *
+ * Saving a habit with a reminder is the one moment (besides Settings) that may
+ * lead to the browser's permission prompt. §9.5 puts an explanation and an
+ * explicit Allow in front of it, so the form stays on screen after a save and
+ * calls `onSaved` only once that step is over.
  */
 export function HabitForm({
   initial,
   submitLabel,
   onSubmit,
+  onSaved,
   onCancel,
   secondaryAction,
 }: {
   initial: HabitInput;
   submitLabel: string;
   onSubmit: (input: HabitInput) => Promise<void>;
+  onSaved: () => void;
   onCancel: () => void;
   secondaryAction?: React.ReactNode;
 }) {
@@ -50,6 +57,7 @@ export function HabitForm({
   const [errors, setErrors] = useState<HabitFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [askingPermission, setAskingPermission] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -71,13 +79,6 @@ export function HabitForm({
 
     try {
       await onSubmit(result.value);
-
-      // §7.9: permission is requested only when the user saves a habit with a
-      // reminder time, or asks for it explicitly in Settings. A denied
-      // permission is never re-prompted.
-      if (result.value.reminder_time && getPermissionState() === "not-requested") {
-        await requestPermission();
-      }
     } catch (cause) {
       if (cause instanceof ApiRequestError && cause.fields) {
         setErrors(cause.fields as HabitFieldErrors);
@@ -89,7 +90,48 @@ export function HabitForm({
       return;
     }
 
-    setSaving(false);
+    // §7.9: permission is requested only when the user saves a habit with a
+    // reminder time, or asks for it explicitly in Settings. A denied
+    // permission is never re-prompted.
+    if (result.value.reminder_time && getPermissionState() === "not-requested") {
+      setAskingPermission(true);
+      return;
+    }
+
+    onSaved();
+  }
+
+  async function allowNotifications() {
+    try {
+      await requestPermission();
+    } finally {
+      onSaved();
+    }
+  }
+
+  if (askingPermission) {
+    return (
+      <section
+        aria-labelledby="permission-title"
+        className="rounded-card border border-border bg-surface px-5 py-6"
+      >
+        <h2 id="permission-title" className="font-display text-xl text-cream">
+          Saved. Allow notifications for reminders?
+        </h2>
+        <p className="mt-3 text-sm leading-relaxed text-muted">
+          Reminders need your browser&apos;s permission, which it will ask for
+          next. {REMINDER_LIMITATION}
+        </p>
+        <div className="mt-6 flex justify-end gap-2">
+          <Button variant="ghost" onClick={onSaved}>
+            Not now
+          </Button>
+          <Button onClick={() => void allowNotifications()} autoFocus>
+            Allow notifications
+          </Button>
+        </div>
+      </section>
+    );
   }
 
   return (

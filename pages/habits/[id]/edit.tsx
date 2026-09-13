@@ -32,7 +32,6 @@ export default function EditHabitPage() {
   async function save(input: HabitInput) {
     if (!habit) return;
     await updateHabit(habit.id, input);
-    await router.push("/habits");
   }
 
   async function archive() {
@@ -85,6 +84,7 @@ export default function EditHabitPage() {
               }}
               submitLabel="Save changes"
               onSubmit={save}
+              onSaved={() => void router.push("/habits")}
               onCancel={() => void router.push("/habits")}
               secondaryAction={
                 habit.archived_at ? null : (

@@ -45,7 +45,6 @@ export default function NewHabitPage() {
       ...input,
       preset_slug: choice.kind === "preset" ? choice.preset.slug : null,
     });
-    await router.push("/habits");
   }
 
   return (
@@ -111,6 +110,7 @@ export default function NewHabitPage() {
             initial={initial}
             submitLabel="Add habit"
             onSubmit={save}
+            onSaved={() => void router.push("/habits")}
             onCancel={() => void router.push("/habits")}
           />
         </section>
