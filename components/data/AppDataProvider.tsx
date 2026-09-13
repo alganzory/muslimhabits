@@ -67,21 +67,45 @@ const AppDataContext = createContext<AppData | null>(null);
 
 let optimisticSeq = 0;
 
+/**
+ * Bumped when a write starts and again when it settles. State arrives as one
+ * whole snapshot, so overlapping loads are fine with each other — but a load
+ * that overlaps a write is not: if its GET lands after the write's response,
+ * it would replace the fresh row with a pre-write copy.
+ */
+let writeSeq = 0;
+
+async function write<T>(run: () => Promise<T>): Promise<T> {
+  writeSeq += 1;
+  try {
+    return await run();
+  } finally {
+    writeSeq += 1;
+  }
+}
+
+/** Fetches until a snapshot arrives that no write interleaved with. */
+async function fetchSettledState(): Promise<AppState> {
+  for (;;) {
+    const seq = writeSeq;
+    const next = await api.fetchState();
+    if (writeSeq === seq) return next;
+  }
+}
+
+/** How often an idle tab checks whether the local date has rolled over. */
+const DATE_CHECK_MS = 60_000;
+
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState | null>(null);
   const [status, setStatus] = useState<AppData["status"]>("loading");
   const [error, setError] = useState<string | null>(null);
-  // Re-derived on every load rather than on every render, so a session left
-  // open across local midnight picks up the new date on the next focus refetch.
+  // Re-derived on every load, and checked on an interval below, so a session
+  // left open across local midnight rolls over to the new date by itself.
   const [today, setToday] = useState<IsoDate>("");
 
-  /**
-   * State arrives as one whole snapshot, so overlapping loads are harmless —
-   * last write wins, and both writes carry the same server truth. Coalescing
-   * rapid focus events belongs in the hook that produces them, not here.
-   */
   const load = useCallback(() => {
-    api.fetchState().then(
+    fetchSettledState().then(
       (next) => {
         setState(next);
         setToday(localDateIn(next.profile.timezone));
@@ -89,7 +113,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         setError(null);
       },
       (cause: unknown) => {
-        setStatus("error");
+        // A failed refetch keeps whatever is already on screen. Only the
+        // initial load has nothing better to show than the error.
+        setStatus((current) => (current === "ready" ? current : "error"));
         setError(
           cause instanceof Error ? cause.message : "Could not load data.",
         );
@@ -104,6 +130,17 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const profile = state?.profile ?? null;
   const timezone = profile?.timezone ?? "UTC";
 
+  // The server writes completions against its own clock (§7.4), so a tab left
+  // open past midnight must not keep matching them against yesterday.
+  useEffect(() => {
+    if (status !== "ready") return;
+    const id = window.setInterval(
+      () => setToday(localDateIn(timezone)),
+      DATE_CHECK_MS,
+    );
+    return () => window.clearInterval(id);
+  }, [status, timezone]);
+
   const completionDates = useMemo(
     () => completionDatesByHabit(state?.completions ?? []),
     [state?.completions],
@@ -115,16 +152,20 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
       // Optimistic: the card flips immediately, then reconciles (§7.3 — "The
       // dashboard counts update immediately").
+      const occurrenceDate = localDateIn(state.profile.timezone);
       const placeholderId = `optimistic-${(optimisticSeq += 1)}`;
       const optimistic: HabitCompletion = {
         id: placeholderId,
         user_id: state.profile.user_id,
         habit_id: habitId,
-        occurrence_date: localDateIn(state.profile.timezone),
+        occurrence_date: occurrenceDate,
         completed_at: new Date().toISOString(),
         timezone_at_completion: state.profile.timezone,
       };
 
+      // The row and the screen must agree on the date, even in the minute
+      // after midnight before the interval above has ticked.
+      setToday(occurrenceDate);
       setState((current) =>
         current
           ? { ...current, completions: [...current.completions, optimistic] }
@@ -132,7 +173,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       );
 
       try {
-        const saved = await api.completeHabit(habitId);
+        const saved = await write(() => api.completeHabit(habitId));
         setState((current) =>
           current
             ? {
@@ -162,14 +203,18 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         setError(
           cause instanceof Error ? cause.message : "Could not mark this done.",
         );
+        // §14: a rejection means Today disagrees with the server — the habit
+        // was archived elsewhere, or is not scheduled on the server's date —
+        // so refetch and let the list correct itself.
+        if (cause instanceof api.ApiRequestError) load();
         throw cause;
       }
     },
-    [state],
+    [state, load],
   );
 
   const createHabit = useCallback<AppData["createHabit"]>(async (input) => {
-    const habit = await api.createHabit(input);
+    const habit = await write(() => api.createHabit(input));
     setState((current) =>
       current ? { ...current, habits: [...current.habits, habit] } : current,
     );
@@ -191,7 +236,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const updateHabit = useCallback<AppData["updateHabit"]>(
     async (id, patch) => {
-      const habit = await api.updateHabit(id, patch);
+      const habit = await write(() => api.updateHabit(id, patch));
       replaceHabit(habit);
       return habit;
     },
@@ -200,7 +245,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const setArchived = useCallback<AppData["setArchived"]>(
     async (id, archived) => {
-      const habit = await api.updateHabit(id, { archived });
+      const habit = await write(() => api.updateHabit(id, { archived }));
       replaceHabit(habit);
       return habit;
     },
@@ -208,7 +253,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   );
 
   const updateProfile = useCallback<AppData["updateProfile"]>(async (patch) => {
-    const next = await api.patchProfile(patch);
+    const next = await write(() => api.patchProfile(patch));
     setState((current) => (current ? { ...current, profile: next } : current));
     // A new timezone can mean a different local date and a different due set.
     setToday(localDateIn(next.timezone));
@@ -216,7 +261,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetDemoData = useCallback(async () => {
-    const next = await api.resetDemoData();
+    const next = await write(() => api.resetDemoData());
     setState(next);
     setToday(localDateIn(next.profile.timezone));
     setStatus("ready");
