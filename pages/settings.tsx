@@ -1,0 +1,173 @@
+import Head from "next/head";
+import { useMemo, useState } from "react";
+
+import { useAppData } from "@/components/data/AppDataProvider";
+import { SettingsRow } from "@/components/settings/SettingsRow";
+import { Button } from "@/components/ui/Button";
+import { CONTROL_CLASS } from "@/components/ui/Field";
+import { ErrorState, LoadingState } from "@/components/ui/States";
+import { useNotificationPermission } from "@/hooks/useNotificationPermission";
+import {
+  REMINDER_LIMITATION,
+  requestPermission,
+  type PermissionState,
+} from "@/lib/notifications";
+import type { Locale } from "@/lib/types";
+
+/**
+ * §8: "Settings contains exactly: Language, Timezone, Notification permission
+ * state with an Enable Notifications action, Sign out."
+ *
+ * Exactly those four. The demo-data reset lives in the app shell instead,
+ * because it is scaffolding rather than a product setting, and there is no
+ * onboarding reset in v1.
+ */
+export default function SettingsPage() {
+  const { status, error, profile, timezone, updateProfile, refetch } =
+    useAppData();
+
+  const permission = useNotificationPermission();
+  const [saving, setSaving] = useState(false);
+
+  const timezones = useMemo(() => listTimezones(), []);
+
+  async function change(patch: { locale?: Locale; timezone?: string }) {
+    setSaving(true);
+    try {
+      await updateProfile(patch);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <Head>
+        <title>Settings · MuslimHabits</title>
+      </Head>
+
+      <header>
+        <h1 className="text-3xl text-cream md:text-4xl">Settings</h1>
+      </header>
+
+      {status === "loading" ? (
+        <LoadingState label="Loading settings…" />
+      ) : status === "error" || !profile ? (
+        <ErrorState message={error ?? "Something went wrong."} onRetry={refetch} />
+      ) : (
+        <section className="mt-10">
+          <SettingsRow
+            label="Language"
+            description="Arabic is not translated yet, so choosing it saves the preference without changing the interface."
+            control={
+              <select
+                aria-label="Language"
+                value={profile.locale}
+                disabled={saving}
+                onChange={(event) =>
+                  void change({ locale: event.target.value as Locale })
+                }
+                className={CONTROL_CLASS}
+              >
+                <option value="en">English</option>
+                <option value="ar">العربية</option>
+              </select>
+            }
+          />
+
+          <SettingsRow
+            label="Timezone"
+            description="Decides which day a habit counts for. Changing it affects future days only — dates already recorded stay as they were."
+            control={
+              <select
+                aria-label="Timezone"
+                value={timezone}
+                disabled={saving}
+                onChange={(event) =>
+                  void change({ timezone: event.target.value })
+                }
+                className={CONTROL_CLASS}
+              >
+                {timezones.map((zone) => (
+                  <option key={zone} value={zone}>
+                    {zone}
+                  </option>
+                ))}
+              </select>
+            }
+          />
+
+          <SettingsRow
+            label="Notifications"
+            description={<NotificationDescription state={permission} />}
+            control={
+              <NotificationControl
+                state={permission}
+                onRequest={() => void requestPermission()}
+              />
+            }
+          />
+
+          <SettingsRow
+            label="Sign out"
+            description="There are no accounts yet — this build runs on mock data."
+            control={
+              <Button variant="secondary" disabled>
+                Sign out
+              </Button>
+            }
+          />
+        </section>
+      )}
+    </>
+  );
+}
+
+function NotificationDescription({ state }: { state: PermissionState }) {
+  switch (state) {
+    case "unsupported":
+      return <>This browser does not support notifications.</>;
+    case "granted":
+      return <>Allowed. {REMINDER_LIMITATION}</>;
+    case "denied":
+      // §7.9: explain that permission must be changed from browser settings,
+      // and do not prompt again.
+      return (
+        <>
+          Blocked. To turn reminders back on, allow notifications for this site
+          in your browser settings.
+        </>
+      );
+    default:
+      return <>{REMINDER_LIMITATION}</>;
+  }
+}
+
+function NotificationControl({
+  state,
+  onRequest,
+}: {
+  state: PermissionState;
+  onRequest: () => void;
+}) {
+  if (state === "not-requested") {
+    return <Button onClick={onRequest}>Enable notifications</Button>;
+  }
+
+  const label =
+    state === "granted" ? "Allowed" : state === "denied" ? "Blocked" : "Unavailable";
+
+  return <span className="text-sm text-muted">{label}</span>;
+}
+
+/**
+ * §7.2 asks for a native `<select>` populated by `Intl.supportedValuesOf`,
+ * "which gives type-to-search for free and needs no custom combobox".
+ */
+function listTimezones(): string[] {
+  try {
+    return Intl.supportedValuesOf("timeZone");
+  } catch {
+    return ["UTC", "Asia/Riyadh", "Europe/London", "America/New_York"];
+  }
+}

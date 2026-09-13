@@ -4,8 +4,12 @@
 
 MuslimHabits: bilingual (en/ar, full RTL) Islamic habit tracker. Next.js
 **Pages Router** + TypeScript + Tailwind v4 + Supabase (Postgres, Auth, RLS, db
-functions). The app itself is unbuilt — what exists is Supabase plumbing, design
-tokens, and a placeholder `pages/index.tsx`.
+functions). The main screens (`/today`, `/habits`, `/habits/new`,
+`/habits/[id]/edit`, `/settings`) are built **against mock data** — no auth, no
+Supabase queries, English-only, LTR-only. Reads and writes go through
+`/api/mock/*` over an in-memory store; `lib/mock/api.ts` is the seam where
+Supabase replaces it. Still unbuilt: auth, `/onboarding`, i18n/RTL, the §12
+reminder scheduler, and the database itself.
 
 **`SPECS.md` is authoritative for product and architecture. Read the relevant
 section before implementing; don't invent decisions.** §17 lists what is settled
@@ -47,12 +51,17 @@ Once tables exist:
 then pass `Database` to both factories.
 
 **Frontend schedule/streak math** is display/optimistic only — the database is
-authoritative. Keep it in one shared module, not per-screen.
+authoritative. It lives in `lib/habits/schedule.ts`; add to that module rather
+than recomputing occurrences in a screen.
 
-**Styling** — tokens in `styles/tokens.css`; reference the CSS variables, never
-literal hex. `globals.css` still carries the create-next-app light/dark scaffold
-that contradicts `tokens.css` (and `tokens.css` isn't imported anywhere yet) —
-reconcile when building real screens.
+**Styling** — tokens in `styles/tokens.css`, registered in Tailwind v4's
+`@theme`, so they are both CSS variables and utilities (`bg-ink`, `text-cream`,
+`bg-clay`, `rounded-card`). Use those, never literal hex. `globals.css` imports
+tokens and holds the base layer; fonts load via `next/font` in `_app.tsx`.
+
+**Logical properties only** — `ps-`/`pe-`/`ms-`/`me-`/`text-start`, never
+`pl-`/`pr-`/`text-left`, even though the UI is LTR today. §7.11 is explicit that
+this is what keeps the RTL pass cheap.
 
 **Conventions** — path alias `@/*` → repo root, TypeScript `strict`.
 `.claude/settings.json` denies reading/editing `.env*`; use `.env.example`.
