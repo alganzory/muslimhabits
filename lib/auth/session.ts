@@ -1,4 +1,7 @@
-import type { AuthError } from "@supabase/supabase-js";
+import {
+  isAuthRetryableFetchError,
+  type AuthError,
+} from "@supabase/supabase-js";
 
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -51,6 +54,13 @@ export async function signOut(): Promise<void> {
 }
 
 function authMessage(error: AuthError): string {
+  // The request never reached Supabase — no network, or NEXT_PUBLIC_SUPABASE_URL
+  // points at a project that does not resolve. Either way the browser's raw
+  // "Failed to fetch" tells the user nothing they can act on.
+  if (isAuthRetryableFetchError(error)) {
+    return "Could not reach the server. Check your connection and try again.";
+  }
+
   switch (error.code) {
     case "invalid_credentials":
       return "Email or password is incorrect.";
