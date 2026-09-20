@@ -50,10 +50,16 @@ async function currentUserId(
 /**
  * One profile row, every habit, every completion.
  *
- * History is fetched whole on purpose: `currentStreak` walks back to the
- * habit's `start_date`, so a windowed fetch would silently shorten long
- * streaks. §13 sizes v1 at dozens of habits and a few years, which is a few
- * thousand rows.
+ * History is fetched whole on purpose: `currentStreak` walks back until it
+ * finds a missed occurrence, so an unbroken multi-year streak genuinely needs
+ * the old rows and a windowed fetch would shorten it. §13 sizes v1 at dozens of
+ * habits and a few years, which is a few thousand rows.
+ *
+ * Newest first, though, and that ordering is load-bearing rather than
+ * cosmetic. PostgREST can be configured with a `max-rows` cap; without an
+ * explicit order a cap truncates an arbitrary subset, and a streak would come
+ * back short with no error anywhere. Ordered, a cap drops the oldest rows,
+ * which only ever shortens a very long streak.
  */
 export async function fetchState(): Promise<AppState> {
   const supabase = createSupabaseBrowserClient();
@@ -64,7 +70,10 @@ export async function fetchState(): Promise<AppState> {
       .from("user_habits")
       .select("*")
       .order("created_at", { ascending: true }),
-    supabase.from("habit_completions").select("*"),
+    supabase
+      .from("habit_completions")
+      .select("*")
+      .order("occurrence_date", { ascending: false }),
   ]);
 
   if (profile.error) {
@@ -84,8 +93,19 @@ export async function fetchState(): Promise<AppState> {
   };
 }
 
-/** Set once a profile has been dealt with, so parallel loads do not both write. */
-let timezoneAdopted = false;
+/**
+ * A timezone adoption already under way, keyed by the user it belongs to.
+ *
+ * Keyed, because the module outlives a sign-out that did not reload the
+ * document — an expired session redirects client-side, so the next user to
+ * sign in from the same page would otherwise inherit a latch saying their
+ * timezone had already been dealt with, and sit on UTC forever.
+ *
+ * A shared promise rather than a boolean, because two loads can overlap: the
+ * mount effect and the first window focus. The second must await the first's
+ * result instead of returning the pristine profile and clobbering it.
+ */
+let inFlightAdoption: { userId: string; promise: Promise<Profile> } | null = null;
 
 /**
  * §7.2 captures the timezone during onboarding. Onboarding is not built yet, so
@@ -108,9 +128,16 @@ let timezoneAdopted = false;
  * It lives in the load rather than in an effect so the profile that reaches
  * the screens already carries the right zone — no second render, and no flash
  * of a UTC date on the Today header.
+ *
+ * A failure is NOT harmless, which is why it is retried rather than latched
+ * off: while the profile still says UTC, `user_habits_set_start_date` anchors
+ * any habit created in that window to the UTC date, and §10.3 says start_date
+ * is written once and never changes. West of UTC in the evening that is
+ * tomorrow's date, which hides the habit from Today until it arrives. The real
+ * fix is the onboarding screen; until then, retrying on the next load keeps the
+ * window as small as the app can make it.
  */
 async function adoptBrowserTimezone(profile: Profile): Promise<Profile> {
-  if (timezoneAdopted) return profile;
   if (profile.onboarding_completed) return profile;
   if (profile.timezone !== "UTC") return profile;
   if (profile.updated_at !== profile.created_at) return profile;
@@ -118,14 +145,18 @@ async function adoptBrowserTimezone(profile: Profile): Promise<Profile> {
   const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (!detected || detected === profile.timezone) return profile;
 
-  timezoneAdopted = true;
-  try {
-    return await patchProfile({ timezone: detected });
-  } catch {
-    // Harmless: the profile keeps UTC and the next load tries again.
-    timezoneAdopted = false;
-    return profile;
+  if (inFlightAdoption?.userId === profile.user_id) {
+    return inFlightAdoption.promise;
   }
+
+  const promise = patchProfile({ timezone: detected }).catch(() => {
+    // Let the next load try again rather than stranding the user on UTC.
+    inFlightAdoption = null;
+    return profile;
+  });
+
+  inFlightAdoption = { userId: profile.user_id, promise };
+  return promise;
 }
 
 export async function patchProfile(patch: {

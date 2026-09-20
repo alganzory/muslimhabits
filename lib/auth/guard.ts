@@ -74,20 +74,32 @@ export function withoutAuth(): GetServerSideProps<Record<string, never>> {
 async function signedInUserId(
   supabase: ReturnType<typeof createSupabaseServerClient>,
 ): Promise<string | null> {
-  const { data, error } = await supabase.auth.getClaims();
-  if (error) return null;
-  return data?.claims?.sub ?? null;
+  try {
+    const { data, error } = await supabase.auth.getClaims();
+    if (error) return null;
+    return data?.claims?.sub ?? null;
+  } catch {
+    // getClaims returns auth errors but rethrows everything else — a failed
+    // JWKS fetch, a WebCrypto error. Treat an unreadable session as no
+    // session: a redirect to sign in beats a 500 on every page.
+    return null;
+  }
 }
 
 /**
  * Where to land after signing in. Anything that is not a same-site path is
  * discarded — an absolute or protocol-relative `next` would make the sign-in
  * screen an open redirect.
+ *
+ * The second character must not be a slash or a backslash: `//evil.com` is
+ * protocol-relative, and `/\evil.com` is normalised to an origin by some URL
+ * parsers. Control characters are rejected too, since `/%09/evil.com` decodes
+ * into the same trick. Next's own parser happens to defuse the backslash form
+ * today, but that is its business and not something to depend on.
  */
+const UNSAFE_NEXT = /^[/\\]|[\u0000-\u001f\u007f]/;
+
 export function safeNext(next: string | string[] | undefined): string {
-  return typeof next === "string" &&
-    next.startsWith("/") &&
-    !next.startsWith("//")
-    ? next
-    : HOME_PATH;
+  if (typeof next !== "string" || !next.startsWith("/")) return HOME_PATH;
+  return UNSAFE_NEXT.test(next.slice(1)) ? HOME_PATH : next;
 }

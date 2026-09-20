@@ -83,12 +83,22 @@ async function write<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Fetches until a snapshot arrives that no write interleaved with. */
+/**
+ * Fetches until a snapshot arrives that no write interleaved with.
+ *
+ * Capped, because each attempt is three round trips: a user completing habits
+ * in quick succession can keep invalidating the in-flight read, and an
+ * uncapped loop would never settle and never show them anything. Giving up
+ * returns a snapshot that may be one write stale, which the next focus
+ * refetch corrects — far better than spinning.
+ */
+const MAX_SETTLE_ATTEMPTS = 5;
+
 async function fetchSettledState(): Promise<AppState> {
-  for (;;) {
+  for (let attempt = 0; ; attempt += 1) {
     const seq = writeSeq;
     const next = await api.fetchState();
-    if (writeSeq === seq) return next;
+    if (writeSeq === seq || attempt >= MAX_SETTLE_ATTEMPTS) return next;
   }
 }
 
@@ -187,6 +197,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
               }
             : current,
         );
+        // The server decided which local date this counted for; if the request
+        // crossed midnight that is not the date computed above (§14).
+        setToday(saved.occurrence_date);
         setError(null);
       } catch (cause) {
         setState((current) =>

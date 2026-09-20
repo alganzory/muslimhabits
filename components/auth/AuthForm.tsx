@@ -48,17 +48,22 @@ export function AuthForm({
     setError(null);
     setBusy(true);
 
-    const result = await onSubmit(email.trim(), password);
+    try {
+      const result = await onSubmit(email.trim(), password);
 
-    if (!result.ok) {
-      setError(result.message);
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+
+      // The browser client has already written the session cookie, so the
+      // destination's getServerSideProps will see it on this navigation.
+      await router.replace(safeNext(router.query.next));
+    } finally {
+      // An aborted or rejected transition must not leave the button stuck
+      // reading "Just a moment…" with no way forward.
       setBusy(false);
-      return;
     }
-
-    // The browser client has already written the session cookie, so the
-    // destination's getServerSideProps will see it on this navigation.
-    await router.replace(safeNext(router.query.next));
   }
 
   return (

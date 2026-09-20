@@ -86,11 +86,16 @@ export function fromPostgrestError(
     case "PGRST301":
     case "42501":
       return new DataError("unauthenticated", COPY.unauthenticated!);
-    // A `.single()` that matched no rows — the habit is gone, or RLS hides it.
+    // A `.single()` that matched no rows — the row is gone, or RLS hides it.
+    // The caller's message is kept: a missing profile is not "Habit not found".
     case "PGRST116":
-      return new DataError("not_found", COPY.not_found!);
+      return new DataError("not_found", fallback);
     case "23514":
       return checkViolation(error, fallback);
+    // A not-null violation means a database default or trigger the client was
+    // relying on is no longer there — `user_habits.start_date`, in practice.
+    case "23502":
+      return new DataError("invalid", fallback);
     default:
       return new DataError("unknown", fallback);
   }

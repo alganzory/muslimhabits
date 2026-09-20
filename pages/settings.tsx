@@ -45,14 +45,19 @@ export default function SettingsPage() {
 
   async function handleSignOut() {
     setSigningOut(true);
-    await signOut();
-
-    // A full document navigation rather than a router push. It is the only
-    // thing that clears everything the session left behind: the provider's
-    // module-level write counters, a focus refetch already in flight that
-    // would otherwise land as an authorization error, the cached browser
-    // client, and — once §12 exists — every scheduled reminder timer (§7.9).
-    window.location.assign(SIGN_IN_PATH);
+    try {
+      await signOut();
+    } finally {
+      // Navigate even if the revoke call failed — auth-js has already dropped
+      // the local session, so a screen that still looks signed in is worse.
+      //
+      // A full document navigation rather than a router push: it is the only
+      // thing that clears everything the session left behind — the provider's
+      // module-level write counters, a focus refetch already in flight that
+      // would otherwise land as an authorization error, the cached browser
+      // client, and, once §12 exists, every scheduled reminder timer (§7.9).
+      window.location.assign(SIGN_IN_PATH);
+    }
   }
 
   return (
