@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import type { ReactNode } from "react";
 
-import { useAppData } from "@/components/data/AppDataProvider";
+import { Wordmark } from "@/components/layout/Wordmark";
 import { cx } from "@/lib/cx";
 
 import { isNavItemActive, NAV_ITEMS } from "./nav-items";
@@ -25,19 +25,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-8 pb-28 md:px-10 md:pt-14 md:pb-16">
           {children}
         </main>
-        <DemoDataStrip />
       </div>
 
       <BottomNav pathname={pathname} />
     </div>
-  );
-}
-
-function Wordmark() {
-  return (
-    <span className="font-display text-lg tracking-[-0.02em] text-cream">
-      Muslim<span className="text-clay">Habits</span>
-    </span>
   );
 }
 
@@ -108,28 +99,5 @@ function BottomNav({ pathname }: { pathname: string }) {
         })}
       </ul>
     </nav>
-  );
-}
-
-/**
- * Kept out of Settings on purpose: §8 says Settings contains *exactly* four
- * items. This is scaffolding for the mock data, not a product surface.
- */
-function DemoDataStrip() {
-  const { resetDemoData } = useAppData();
-
-  return (
-    <div className="mx-auto mb-24 w-full max-w-2xl px-5 md:mb-0 md:px-10 md:pb-8">
-      <p className="border-t border-border-soft pt-4 text-xs text-muted">
-        Running on mock data — no account, no database.{" "}
-        <button
-          type="button"
-          onClick={() => void resetDemoData()}
-          className="underline underline-offset-2 transition-colors hover:text-cream"
-        >
-          Reset demo data
-        </button>
-      </p>
-    </div>
   );
 }

@@ -61,7 +61,7 @@ export type HabitCompletion = {
   timezone_at_completion: string;
 };
 
-/** What `GET /api/mock/state` returns: one profile read plus two table reads. */
+/** One profile read plus two table reads — the whole of what a screen needs. */
 export type AppState = {
   profile: Profile;
   habits: UserHabit[];
@@ -75,7 +75,3 @@ export type CompleteHabitErrorCode =
   | "archived"
   | "not_scheduled_today"
   | "before_start_date";
-
-export type ApiError = {
-  error: { code: CompleteHabitErrorCode | "invalid" | "method_not_allowed"; message: string };
-};

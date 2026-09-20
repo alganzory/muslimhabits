@@ -7,6 +7,7 @@ import { HabitRow } from "@/components/habits/HabitRow";
 import { LinkButton } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
+import { withAuth } from "@/lib/auth/guard";
 import { datesFor, isActive, sortForToday } from "@/lib/habits/schedule";
 import type { UserHabit } from "@/lib/types";
 
@@ -102,3 +103,6 @@ export default function HabitsPage() {
     </>
   );
 }
+
+/** §7.1: only the authentication pages are public. */
+export const getServerSideProps = withAuth();

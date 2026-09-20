@@ -1,9 +1,9 @@
-import type { AppProps } from "next/app";
 import Head from "next/head";
 import { Inter, Newsreader } from "next/font/google";
 
 import { AppDataProvider } from "@/components/data/AppDataProvider";
 import { AppShell } from "@/components/layout/AppShell";
+import type { AppPropsWithLayout } from "@/lib/page";
 import "@/styles/globals.css";
 
 /**
@@ -29,7 +29,18 @@ const inter = Inter({
   display: "swap",
 });
 
-export default function App({ Component, pageProps }: AppProps) {
+export default function App({ Component, pageProps }: AppPropsWithLayout) {
+  // Pages get the data provider and the app shell unless they say otherwise.
+  // The authentication screens say otherwise — they render before there is a
+  // session, so there is no profile to load and no navigation to offer.
+  const getLayout =
+    Component.getLayout ??
+    ((page) => (
+      <AppDataProvider>
+        <AppShell>{page}</AppShell>
+      </AppDataProvider>
+    ));
+
   return (
     <>
       <Head>
@@ -39,11 +50,7 @@ export default function App({ Component, pageProps }: AppProps) {
       </Head>
 
       <div className={`${newsreader.variable} ${inter.variable} font-body`}>
-        <AppDataProvider>
-          <AppShell>
-            <Component {...pageProps} />
-          </AppShell>
-        </AppDataProvider>
+        {getLayout(<Component {...pageProps} />)}
       </div>
     </>
   );

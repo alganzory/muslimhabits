@@ -7,6 +7,7 @@ import { useAppData } from "@/components/data/AppDataProvider";
 import { HabitForm } from "@/components/habits/HabitForm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
+import { withAuth } from "@/lib/auth/guard";
 import { formatShortDate } from "@/lib/habits/format";
 import { localDateIn } from "@/lib/habits/schedule";
 import type { HabitInput } from "@/lib/habits/validate";
@@ -119,3 +120,6 @@ export default function EditHabitPage() {
     </>
   );
 }
+
+/** §7.1: only the authentication pages are public. */
+export const getServerSideProps = withAuth();

@@ -9,6 +9,7 @@ import type {
   NextApiResponse,
 } from "next";
 
+import type { Database } from "./database.types";
 import { supabasePublishableKey, supabaseUrl } from "./env";
 
 type Req = NextApiRequest | GetServerSidePropsContext["req"];
@@ -26,7 +27,7 @@ type Res = NextApiResponse | GetServerSidePropsContext["res"];
  * response has been sent, refreshed cookies can no longer be written.
  */
 export function createSupabaseServerClient(req: Req, res: Res) {
-  return createServerClient(supabaseUrl(), supabasePublishableKey(), {
+  return createServerClient<Database>(supabaseUrl(), supabasePublishableKey(), {
     cookies: {
       getAll() {
         return parseCookieHeader(req.headers.cookie ?? "");

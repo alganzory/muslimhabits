@@ -5,11 +5,16 @@
 MuslimHabits: bilingual (en/ar, full RTL) Islamic habit tracker. Next.js
 **Pages Router** + TypeScript + Tailwind v4 + Supabase (Postgres, Auth, RLS, db
 functions). The main screens (`/today`, `/habits`, `/habits/new`,
-`/habits/[id]/edit`, `/settings`) are built **against mock data** — no auth, no
-Supabase queries, English-only, LTR-only. Reads and writes go through
-`/api/mock/*` over an in-memory store; `lib/mock/api.ts` is the seam where
-Supabase replaces it. Still unbuilt: auth, `/onboarding`, i18n/RTL, the §12
-reminder scheduler, and the database itself.
+`/habits/[id]/edit`, `/settings`) run on the real database, behind email and
+password auth, English-only and LTR-only for now. Every read and write goes
+through `lib/data/api.ts`, which is the only module that talks to Supabase;
+`components/data/AppDataProvider.tsx` is its only consumer. Still unbuilt:
+password reset, `/onboarding`, i18n/RTL, and the §12 reminder scheduler.
+
+Because `/onboarding` does not exist, `lib/data/api.ts` adopts the browser's
+timezone once on first load, while the profile is still untouched — otherwise a
+new profile would keep the `UTC` its trigger defaults to and Today would show
+the wrong weekday.
 
 **`SPECS.md` is authoritative for product and architecture. Read the relevant
 section before implementing; don't invent decisions.** §17 lists what is settled

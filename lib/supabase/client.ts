@@ -1,5 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
 
+import type { Database } from "./database.types";
 import { supabasePublishableKey, supabaseUrl } from "./env";
 
 /**
@@ -10,5 +11,5 @@ import { supabasePublishableKey, supabaseUrl } from "./env";
  * returns the same underlying client per set of credentials.
  */
 export function createSupabaseBrowserClient() {
-  return createBrowserClient(supabaseUrl(), supabasePublishableKey());
+  return createBrowserClient<Database>(supabaseUrl(), supabasePublishableKey());
 }

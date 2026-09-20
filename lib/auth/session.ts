@@ -1,0 +1,74 @@
+import type { AuthError } from "@supabase/supabase-js";
+
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+
+/**
+ * §7.1: email and password registration, login and logout. No Google, no
+ * Apple, no magic links, no phone.
+ *
+ * The profile row is not created here and cannot be — it is inserted by the
+ * `on_auth_user_created` trigger in the same transaction as the user, and
+ * `profiles` has no insert policy for clients (§7.1, §11).
+ */
+
+export type AuthResult = { ok: true } | { ok: false; message: string };
+
+export async function signInWithPassword(
+  email: string,
+  password: string,
+): Promise<AuthResult> {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+  return error ? { ok: false, message: authMessage(error) } : { ok: true };
+}
+
+export async function signUpWithPassword(
+  email: string,
+  password: string,
+): Promise<AuthResult> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase.auth.signUp({ email, password });
+
+  if (error) return { ok: false, message: authMessage(error) };
+
+  // §7.1 does not require email verification, and this project's Supabase
+  // settings have confirmation off, so a session comes back immediately. If
+  // that setting is ever turned on, say so rather than redirecting to Today
+  // and bouncing straight back to the sign-in screen.
+  if (!data.session) {
+    return {
+      ok: false,
+      message: "Check your inbox to confirm this address, then sign in.",
+    };
+  }
+
+  return { ok: true };
+}
+
+export async function signOut(): Promise<void> {
+  await createSupabaseBrowserClient().auth.signOut();
+}
+
+function authMessage(error: AuthError): string {
+  switch (error.code) {
+    case "invalid_credentials":
+      return "Email or password is incorrect.";
+    case "email_not_confirmed":
+      return "Confirm your email address before signing in.";
+    case "user_already_exists":
+    case "email_exists":
+      return "That email already has an account. Sign in instead.";
+    // Supabase names the requirement that was missed, which is more useful
+    // than anything written here.
+    case "weak_password":
+      return error.message;
+    case "validation_failed":
+      return "Enter a valid email address.";
+    case "over_request_rate_limit":
+    case "over_email_send_rate_limit":
+      return "Too many attempts. Wait a minute and try again.";
+    default:
+      return error.message;
+  }
+}

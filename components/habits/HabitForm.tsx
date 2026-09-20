@@ -4,13 +4,13 @@ import { SchedulePicker } from "@/components/habits/SchedulePicker";
 import { Button } from "@/components/ui/Button";
 import { CONTROL_CLASS, Field, TextInput } from "@/components/ui/Field";
 import { Toggle } from "@/components/ui/Toggle";
+import { DataError } from "@/lib/data/errors";
 import {
   TITLE_MAX_LENGTH,
   validateHabitInput,
   type HabitFieldErrors,
   type HabitInput,
 } from "@/lib/habits/validate";
-import { ApiRequestError } from "@/lib/mock/api";
 import {
   getPermissionState,
   REMINDER_LIMITATION,
@@ -80,8 +80,8 @@ export function HabitForm({
     try {
       await onSubmit(result.value);
     } catch (cause) {
-      if (cause instanceof ApiRequestError && cause.fields) {
-        setErrors(cause.fields as HabitFieldErrors);
+      if (cause instanceof DataError && cause.fields) {
+        setErrors(cause.fields);
       }
       setFormError(
         cause instanceof Error ? cause.message : "The habit could not be saved.",

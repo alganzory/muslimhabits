@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { CONTROL_CLASS } from "@/components/ui/Field";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { useNotificationPermission } from "@/hooks/useNotificationPermission";
+import { SIGN_IN_PATH, withAuth } from "@/lib/auth/guard";
+import { signOut } from "@/lib/auth/session";
 import {
   REMINDER_LIMITATION,
   requestPermission,
@@ -28,6 +30,7 @@ export default function SettingsPage() {
 
   const permission = useNotificationPermission();
   const [saving, setSaving] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   const timezones = useMemo(() => listTimezones(), []);
 
@@ -38,6 +41,18 @@ export default function SettingsPage() {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    await signOut();
+
+    // A full document navigation rather than a router push. It is the only
+    // thing that clears everything the session left behind: the provider's
+    // module-level write counters, a focus refetch already in flight that
+    // would otherwise land as an authorization error, the cached browser
+    // client, and — once §12 exists — every scheduled reminder timer (§7.9).
+    window.location.assign(SIGN_IN_PATH);
   }
 
   return (
@@ -110,10 +125,14 @@ export default function SettingsPage() {
 
           <SettingsRow
             label="Sign out"
-            description="There are no accounts yet — this build runs on mock data."
+            description="You will need your email and password to sign back in."
             control={
-              <Button variant="secondary" disabled>
-                Sign out
+              <Button
+                variant="secondary"
+                disabled={signingOut}
+                onClick={() => void handleSignOut()}
+              >
+                {signingOut ? "Signing out…" : "Sign out"}
               </Button>
             }
           />
@@ -171,3 +190,6 @@ function listTimezones(): string[] {
     return ["UTC", "Asia/Riyadh", "Europe/London", "America/New_York"];
   }
 }
+
+/** §7.1: only the authentication pages are public. */
+export const getServerSideProps = withAuth();

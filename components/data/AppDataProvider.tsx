@@ -9,9 +9,9 @@ import {
 } from "react";
 
 import { useWindowFocusRefetch } from "@/hooks/useWindowFocusRefetch";
+import * as api from "@/lib/data/api";
 import { completionDatesByHabit, localDateIn } from "@/lib/habits/schedule";
 import type { HabitInput } from "@/lib/habits/validate";
-import * as api from "@/lib/mock/api";
 import type {
   AppState,
   HabitCompletion,
@@ -60,7 +60,6 @@ type AppData = {
     locale?: Locale;
     timezone?: string;
   }) => Promise<Profile>;
-  resetDemoData: () => Promise<void>;
 };
 
 const AppDataContext = createContext<AppData | null>(null);
@@ -206,7 +205,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         // §14: a rejection means Today disagrees with the server — the habit
         // was archived elsewhere, or is not scheduled on the server's date —
         // so refetch and let the list correct itself.
-        if (cause instanceof api.ApiRequestError) load();
+        if (cause instanceof api.DataError) load();
         throw cause;
       }
     },
@@ -260,14 +259,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     return next;
   }, []);
 
-  const resetDemoData = useCallback(async () => {
-    const next = await write(() => api.resetDemoData());
-    setState(next);
-    setToday(localDateIn(next.profile.timezone));
-    setStatus("ready");
-    setError(null);
-  }, []);
-
   const value = useMemo<AppData>(
     () => ({
       status,
@@ -284,7 +275,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       updateHabit,
       setArchived,
       updateProfile,
-      resetDemoData,
     }),
     [
       status,
@@ -301,7 +291,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       updateHabit,
       setArchived,
       updateProfile,
-      resetDemoData,
     ],
   );
 

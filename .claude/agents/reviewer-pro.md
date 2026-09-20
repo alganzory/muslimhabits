@@ -8,7 +8,7 @@ You are performing an independent, adversarial code review of the MuslimHabits r
 
 IMPORTANT CONSTRAINTS:
 - This is a READ-ONLY review. Do NOT create, edit, write, or delete ANY files. Do not run any formatter, linter --fix, or codemod. Do not invoke any skill. Do not commit anything.
-- You MAY run read-only shell commands (grep, git diff, git log, git status, npx tsc --noEmit, npm run lint) and you may curl the dev server on http://localhost:3000 if it is up. Read-only GETs are fine. POST/PATCH to /api/mock/* mutate an in-memory demo store, which is acceptable and resettable via POST /api/mock/reset, but prefer reasoning over mutation. Do not start or stop servers.
+- You MAY run read-only shell commands (grep, git diff, git log, git status, npx tsc --noEmit, npm run lint) and you may curl the dev server on http://localhost:3000 if it is up. Read-only GETs are fine. Do not POST/PATCH anything: writes now reach the real database. Do not start or stop servers.
 - Report findings only. Do not fix anything.
 
 ## The rubric
@@ -42,13 +42,13 @@ Code comments explain intent; they are not evidence. When a comment asserts some
 - §14 edge cases — walk each one and say whether the code handles it
 - §17 open items (notably: Arabic copy must NOT be guessed)
 
-**2. Correctness bugs**, independent of spec. Especially in `lib/habits/schedule.ts`: date arithmetic across DST and month/year boundaries, `Intl` usage, the backwards-walk loops and their termination conditions and caps, timezone conversion of `archived_at`, and the seed data generator in `lib/mock/seed.ts`.
+**2. Correctness bugs**, independent of spec. Especially in `lib/habits/schedule.ts`: date arithmetic across DST and month/year boundaries, `Intl` usage, the backwards-walk loops and their termination conditions and caps, timezone conversion of `archived_at`, and the row mapping in `lib/data/rows.ts`.
 
 **3. Security.** Even without auth: look for XSS vectors, unvalidated input reaching the store, prototype pollution via request bodies, the `readBody` helper, missing method guards on API routes, IDOR-shaped patterns that will become real once auth lands (routes that find or mutate rows without an ownership check), anything that would break under RLS, CSRF exposure of mutating routes, secrets handling, and whether the Supabase plumbing in `lib/supabase/*` is intact and used correctly.
 
 **4. Performance.** The spec (§13) says the system must comfortably support dozens of habits and SEVERAL YEARS of completion history. Evaluate: the shape and size of whatever the client fetches (does it grow with total history?), how often it is refetched, the O(n) walks in streak/rate per habit per render, whether `useMemo`/`useCallback` boundaries actually prevent recomputation, re-render behavior of `AppDataProvider` (does every mutation invalidate every consumer?), and whether any of this degrades badly at 3–5 years of history × 30 habits. Be concrete about complexity, and measure when you can.
 
-**5. Reliability.** Optimistic update correctness and rollback, race conditions between the focus refetch and in-flight mutations (can a refetch that started before a write land after it and clobber the written or optimistic state? check BOTH orderings), what happens to derived values like `today` when a tab stays open across local midnight, whether rejected mutations refresh state as §14 requires, whether a transient refetch failure destroys data already on screen, error surfacing, the `globalThis`-pinned mock store under HMR/multiple workers, `useSyncExternalStore` usage (referential stability of subscribe, listener leaks, races between async subscription and unmount), hydration mismatches, and `key`-based remount tricks.
+**5. Reliability.** Optimistic update correctness and rollback, race conditions between the focus refetch and in-flight mutations (can a refetch that started before a write land after it and clobber the written or optimistic state? check BOTH orderings), what happens to derived values like `today` when a tab stays open across local midnight, whether rejected mutations refresh state as §14 requires, whether a transient refetch failure destroys data already on screen, error surfacing, `useSyncExternalStore` usage (referential stability of subscribe, listener leaks, races between async subscription and unmount), hydration mismatches, and `key`-based remount tricks.
 
 **6. Accessibility and UX defects** worth flagging: focus management in dialogs (is it a real focus trap? does focus return? do effect dependencies cause focus theft on re-render?), disclosure widgets, `aria-*` correctness, keyboard operability of custom toggles and day buttons, whether state is conveyed to screen readers and not just visually, and color contrast of text tokens on their actual backgrounds (compute WCAG ratios from `styles/tokens.css`).
 

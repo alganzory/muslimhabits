@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useAppData } from "@/components/data/AppDataProvider";
 import { HabitForm } from "@/components/habits/HabitForm";
 import { PresetPicker } from "@/components/habits/PresetPicker";
+import { withAuth } from "@/lib/auth/guard";
 import { EVERY_DAY } from "@/lib/habits/format";
 import type { HabitInput } from "@/lib/habits/validate";
 import type { Preset } from "@/lib/presets";
@@ -118,3 +119,6 @@ export default function NewHabitPage() {
     </>
   );
 }
+
+/** §7.1: only the authentication pages are public. */
+export const getServerSideProps = withAuth();

@@ -1,10 +1,10 @@
 /**
  * Habit validation — SPECS.md §7.5.
  *
- * Shared by the form and the API routes on purpose. §7.5: "Each of these is
- * also a database `check` constraint, not client-side validation alone, because
- * clients write habit rows directly." The mock API routes stand in for those
- * constraints, so both sides run the same function:
+ * Runs in the form so a mistake is caught before a round trip. §7.5: "Each of
+ * these is also a database `check` constraint, not client-side validation
+ * alone, because clients write habit rows directly." Those constraints are the
+ * real authority, and these rules mirror them exactly:
  *
  *   check (char_length(btrim(title)) between 1 and 80)
  *   check (array_length(days_of_week, 1) between 1 and 7)

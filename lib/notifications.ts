@@ -13,6 +13,12 @@
  *
  * This module only reads and requests permission. The `setTimeout` scheduler
  * described in §12 is not built yet.
+ *
+ * When it is: build it inside the `AppDataProvider` subtree. §7.9 requires that
+ * "timers are cleared on sign out", and that subtree is unmounted both by
+ * signing out — which does a full document navigation — and by the auth pages,
+ * which opt out of the provider entirely. An effect cleanup there satisfies the
+ * rule for free; a module-level timer set would not.
  */
 
 export type PermissionState =
