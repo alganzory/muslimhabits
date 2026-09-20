@@ -25,6 +25,9 @@ export default function HabitsPage() {
   } = useAppData();
 
   const [archiving, setArchiving] = useState<UserHabit | null>(null);
+  // Archive and restore are the two actions with no form to report into,
+  // so without this a rejected write closed the dialog and said nothing.
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const active = useMemo(
     () => sortForToday(habits.filter(isActive)),
@@ -39,7 +42,20 @@ export default function HabitsPage() {
     if (!archiving) return;
     const habit = archiving;
     setArchiving(null);
-    await setArchived(habit.id, true);
+    await archiveAction(habit, true, "That habit could not be archived.");
+  }
+
+  async function archiveAction(
+    habit: UserHabit,
+    archived: boolean,
+    fallback: string,
+  ) {
+    setActionError(null);
+    try {
+      await setArchived(habit.id, archived);
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : fallback);
+    }
   }
 
   return (
@@ -60,6 +76,12 @@ export default function HabitsPage() {
               Add habit
             </LinkButton>
           </header>
+
+          {actionError ? (
+            <p role="alert" className="mt-6 text-sm text-clay-soft">
+              {actionError}
+            </p>
+          ) : null}
 
           <section className="mt-10">
             {active.length === 0 ? (
@@ -86,7 +108,9 @@ export default function HabitsPage() {
           <ArchivedHabits
             habits={archived}
             timezone={timezone}
-            onRestore={(habit) => void setArchived(habit.id, false)}
+            onRestore={(habit) =>
+              void archiveAction(habit, false, "That habit could not be restored.")
+            }
           />
 
           <ConfirmDialog

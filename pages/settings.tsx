@@ -31,13 +31,24 @@ export default function SettingsPage() {
   const permission = useNotificationPermission();
   const [saving, setSaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  // Both controls are driven off the saved profile, so a rejected write
+  // snaps them back to the old value. Saying nothing would look like the
+  // choice simply did not take.
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const timezones = useMemo(() => listTimezones(), []);
 
   async function change(patch: { locale?: Locale; timezone?: string }) {
     setSaving(true);
+    setSaveError(null);
     try {
       await updateProfile(patch);
+    } catch (cause) {
+      // §7.2/§13 make the saved timezone the sole authority on what "today"
+      // means, so a silent failure here is the worst one in the app.
+      setSaveError(
+        cause instanceof Error ? cause.message : "That setting could not be saved.",
+      );
     } finally {
       setSaving(false);
     }
@@ -76,6 +87,12 @@ export default function SettingsPage() {
         <ErrorState message={error ?? "Something went wrong."} onRetry={refetch} />
       ) : (
         <section className="mt-10">
+          {saveError ? (
+            <p role="alert" className="mb-6 text-sm text-clay-soft">
+              {saveError}
+            </p>
+          ) : null}
+
           <SettingsRow
             label="Language"
             description="Arabic is not translated yet, so choosing it saves the preference without changing the interface."

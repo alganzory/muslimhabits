@@ -221,9 +221,12 @@ export async function updateHabit(
   const update: HabitUpdate = { ...fields };
 
   if (archived !== undefined) {
-    // §7.7 records only the current state, never the spans between. Archiving
-    // an already-archived habit would move the timestamp, but no screen offers
-    // that — the edit page hides Archive once a habit is archived.
+    // §7.7 records only the current state, never the spans between.
+    //
+    // This says *whether*, not *when*: the `set_archived_at` trigger replaces
+    // any non-null value with the server's clock, the way every other
+    // timestamp in the schema is written (§13 — never trust the browser's).
+    // It also keeps the original timestamp if the habit is already archived.
     update.archived_at = archived ? new Date().toISOString() : null;
   }
 
