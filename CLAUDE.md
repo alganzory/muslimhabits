@@ -59,15 +59,6 @@ then pass `Database` to both factories.
 authoritative. It lives in `lib/habits/schedule.ts`; add to that module rather
 than recomputing occurrences in a screen.
 
-**Styling** — tokens in `styles/tokens.css`, registered in Tailwind v4's
-`@theme`, so they are both CSS variables and utilities (`bg-ink`, `text-cream`,
-`bg-clay`, `rounded-card`). Use those, never literal hex. `globals.css` imports
-tokens and holds the base layer; fonts load via `next/font` in `_app.tsx`.
-
-**Logical properties only** — `ps-`/`pe-`/`ms-`/`me-`/`text-start`, never
-`pl-`/`pr-`/`text-left`, even though the UI is LTR today. §7.11 is explicit that
-this is what keeps the RTL pass cheap.
-
 **Conventions** — path alias `@/*` → repo root, TypeScript `strict`.
 `.claude/settings.json` denies reading/editing `.env*`; use `.env.example`.
 

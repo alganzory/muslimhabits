@@ -1,5 +1,5 @@
 import Head from "next/head";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 
 import { useAppData } from "@/components/data/AppDataProvider";
 import { ArchivedHabits } from "@/components/habits/ArchivedHabits";
@@ -8,8 +8,45 @@ import { LinkButton } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { withAuth } from "@/lib/auth/guard";
+import { cx } from "@/lib/cx";
 import { datesFor, isActive, sortForToday } from "@/lib/habits/schedule";
 import type { UserHabit } from "@/lib/types";
+
+type Layout = "list" | "grid";
+
+// A per-browser display preference, not account data, so it stays out of
+// `profiles`. Storage can be unavailable (private mode, blocked site data);
+// the list is then simply the default every time.
+const LAYOUT_KEY = "muslimhabits:habits-layout";
+
+function readLayout(): Layout {
+  if (chosenLayout) return chosenLayout;
+  try {
+    return localStorage.getItem(LAYOUT_KEY) === "grid" ? "grid" : "list";
+  } catch {
+    return "list";
+  }
+}
+
+// Kept in memory too, so the choice applies for this visit even when storage
+// refuses the write.
+let chosenLayout: Layout | null = null;
+const layoutListeners = new Set<() => void>();
+
+function writeLayout(layout: Layout) {
+  chosenLayout = layout;
+  try {
+    localStorage.setItem(LAYOUT_KEY, layout);
+  } catch {
+    // Not remembered across visits.
+  }
+  layoutListeners.forEach((listener) => listener());
+}
+
+function subscribeLayout(listener: () => void) {
+  layoutListeners.add(listener);
+  return () => void layoutListeners.delete(listener);
+}
 
 /** §7.8. Active habits, then archived habits collapsed beneath them. */
 export default function HabitsPage() {
@@ -28,6 +65,13 @@ export default function HabitsPage() {
   // Archive and restore are the two actions with no form to report into,
   // so without this a rejected write closed the dialog and said nothing.
   const [actionError, setActionError] = useState<string | null>(null);
+
+  // The server renders "list"; the stored choice takes over after hydration.
+  const layout = useSyncExternalStore(
+    subscribeLayout,
+    readLayout,
+    (): Layout => "list",
+  );
 
   const active = useMemo(
     () => sortForToday(habits.filter(isActive)),
@@ -72,9 +116,35 @@ export default function HabitsPage() {
         <>
           <header className="flex items-center justify-between gap-4">
             <h1 className="text-3xl text-cream md:text-4xl">Habits</h1>
-            <LinkButton href="/habits/new" size="sm" variant="secondary">
-              Add habit
-            </LinkButton>
+            <div className="flex items-center gap-3">
+              {active.length > 0 ? (
+                <div
+                  role="group"
+                  aria-label="Layout"
+                  className="flex rounded-control border border-border p-0.5"
+                >
+                  {(["list", "grid"] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      aria-pressed={layout === option}
+                      onClick={() => writeLayout(option)}
+                      className={cx(
+                        "h-7 rounded-control px-3 text-[0.8125rem] font-medium transition-colors",
+                        layout === option
+                          ? "bg-surface-hover text-cream"
+                          : "text-muted hover:text-cream",
+                      )}
+                    >
+                      {option === "list" ? "List" : "Grid"}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <LinkButton href="/habits/new" size="sm" variant="secondary">
+                Add habit
+              </LinkButton>
+            </div>
           </header>
 
           {actionError ? (
@@ -90,7 +160,14 @@ export default function HabitsPage() {
                 action={<LinkButton href="/habits/new">Add habit</LinkButton>}
               />
             ) : (
-              <ul className="flex flex-col gap-3">
+              <ul
+                className={cx(
+                  "gap-3",
+                  layout === "grid"
+                    ? "grid sm:grid-cols-2"
+                    : "flex flex-col",
+                )}
+              >
                 {active.map((habit) => (
                   <HabitRow
                     key={habit.id}
@@ -99,6 +176,7 @@ export default function HabitsPage() {
                     today={today}
                     timezone={timezone}
                     onArchive={setArchiving}
+                    layout={layout}
                   />
                 ))}
               </ul>
