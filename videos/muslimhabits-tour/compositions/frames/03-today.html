@@ -1,0 +1,590 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    @font-face {
+      font-family: "Newsreader";
+      src: url("assets/fonts/Newsreader-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "Inter";
+      src: url("assets/fonts/Inter-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "Inter";
+      src: url("assets/fonts/Inter-700.woff2") format("woff2");
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "JetBrains Mono";
+      src: url("assets/fonts/JetBrainsMono-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+    }
+
+    #root {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      color: #f9f8f4;
+    }
+
+    #t03-bg {
+      position: absolute;
+      inset: 0;
+      background: #141414;
+    }
+
+    /* ---------- headline block (y 200–500) ---------- */
+    #t03-kicker {
+      position: absolute;
+      left: 120px;
+      top: 214px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      font-weight: 400;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #91918b;
+      white-space: nowrap;
+    }
+    #t03-kicker .t03-spike {
+      color: #be5b3d;
+      display: inline-block;
+      margin-right: 14px;
+    }
+    #t03-kicker .t03-kword {
+      display: inline-block;
+    }
+    #t03-headline {
+      position: absolute;
+      left: 120px;
+      top: 272px;
+      width: 840px;
+      font-family: "Newsreader", serif;
+      font-weight: 400;
+      font-size: 84px;
+      line-height: 1.06;
+      letter-spacing: -0.018em;
+      color: #f9f8f4;
+    }
+    .t03-line {
+      display: block;
+      white-space: nowrap;
+    }
+    .t03-word {
+      display: inline-block;
+      margin-right: 0.22em;
+    }
+
+    /* ---------- phone slab (shared geometry 03/04/05) ---------- */
+    #t03-phone {
+      position: absolute;
+      left: 120px;
+      top: 560px;
+      width: 840px;
+      height: 1240px;
+      border-radius: 64px;
+      border: 1px solid #333331;
+      background: #141414;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    #t03-screen {
+      position: absolute;
+      inset: 0;
+      padding: 48px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+    }
+    #t03-clock {
+      font-family: "Inter", sans-serif;
+      font-size: 22px;
+      line-height: 28px;
+      color: #91918b;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #t03-header {
+      margin-top: 36px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    #t03-header-kicker {
+      font-size: 20px;
+      line-height: 24px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #91918b;
+    }
+    #t03-date {
+      margin-top: 10px;
+      font-family: "Newsreader", serif;
+      font-size: 50px;
+      line-height: 1.1;
+      letter-spacing: -0.012em;
+      color: #f9f8f4;
+      white-space: nowrap;
+    }
+    #t03-count {
+      margin-top: 8px;
+      font-size: 24px;
+      line-height: 30px;
+      color: #91918b;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    #t03-count-num {
+      display: inline-block;
+      min-width: 0.62em;
+      text-align: center;
+    }
+    #t03-add {
+      margin-top: 6px;
+      font-size: 22px;
+      line-height: 1;
+      color: #f9f8f4;
+      border: 1px solid #474643;
+      border-radius: 9999px;
+      padding: 14px 24px;
+      white-space: nowrap;
+    }
+
+    /* ---------- habit cards ---------- */
+    #t03-cards {
+      margin-top: 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .t03-card {
+      position: relative;
+      height: 236px;
+      box-sizing: border-box;
+      padding: 30px 30px 28px;
+      border-radius: 14px;
+      background: #2a2a29;
+      border: 1px solid #333331;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .t03-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .t03-time {
+      font-size: 20px;
+      line-height: 26px;
+      color: #91918b;
+      font-variant-numeric: tabular-nums;
+    }
+    .t03-title {
+      margin-top: 6px;
+      font-size: 34px;
+      line-height: 42px;
+      color: #f9f8f4;
+      letter-spacing: -0.005em;
+      white-space: nowrap;
+    }
+    .t03-btn-wrap {
+      position: relative;
+      width: 196px;
+      height: 64px;
+      flex: none;
+    }
+    .t03-ripple {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 120px;
+      height: 120px;
+      margin-left: -60px;
+      margin-top: -60px;
+      border-radius: 50%;
+      background: #be5b3d;
+      opacity: 0;
+      z-index: 1;
+    }
+    .t03-btn {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      border: 1px solid rgba(190, 91, 61, 0.45);
+      background: rgba(190, 91, 61, 0);
+      color: #dcaa99;
+      font-size: 22px;
+      font-weight: 400;
+      white-space: nowrap;
+      transform-origin: 50% 50%;
+    }
+    .t03-done {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      color: #b9c7a4;
+      font-size: 24px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .t03-check {
+      font-size: 26px;
+      line-height: 1;
+    }
+    .t03-card-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .t03-rail {
+      display: flex;
+      gap: 12px;
+    }
+    .t03-mark {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      box-sizing: border-box;
+      background: #7f9166;
+    }
+    .t03-mark.t03-open {
+      background: transparent;
+      border: 2px solid #be5b3d;
+    }
+    .t03-mark-fill {
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      background: #7f9166;
+    }
+    .t03-streak {
+      font-size: 22px;
+      line-height: 28px;
+      color: #91918b;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .t03-streak-num {
+      display: inline-block;
+      min-width: 0.62em;
+      text-align: right;
+    }
+  </style>
+
+  <div data-hf-id="hf-qlw5" id="root" data-composition-id="03-today" data-start="0" data-duration="6.5" data-width="1080" data-height="1920">
+    <div data-hf-id="hf-0co4" id="t03-bg" class="clip" data-start="0" data-duration="6.5" data-track-index="0"></div>
+
+    <div data-hf-id="hf-hygq" id="t03-kicker"><span data-hf-id="hf-jddk" class="t03-spike">✱</span><span data-hf-id="hf-n7b1" class="t03-kword">Today</span></div>
+
+    <div data-hf-id="hf-t5qt" id="t03-headline">
+      <span data-hf-id="hf-q4lr" class="t03-line"><span data-hf-id="hf-u2er" class="t03-word">One</span><span data-hf-id="hf-mlyg" class="t03-word">tap.</span></span>
+      <span data-hf-id="hf-yktr" class="t03-line"><span data-hf-id="hf-fb0l" class="t03-word">Done</span><span data-hf-id="hf-6t24" class="t03-word">for</span><span data-hf-id="hf-fv6c" class="t03-word">today.</span></span>
+    </div>
+
+    <div data-hf-id="hf-h8in" id="t03-phone">
+      <div data-hf-id="hf-9swh" id="t03-screen">
+        <div data-hf-id="hf-iisd" id="t03-clock">9:41</div>
+
+        <div data-hf-id="hf-bt9e" id="t03-header">
+          <div data-hf-id="hf-yeow">
+            <div data-hf-id="hf-tao9" id="t03-header-kicker">Today</div>
+            <div data-hf-id="hf-3cyr" id="t03-date">Monday, 21 September</div>
+            <div data-hf-id="hf-sppu" id="t03-count"><span data-hf-id="hf-71rn" id="t03-count-num">1</span> of 3 done</div>
+          </div>
+          <div data-hf-id="hf-9atz" id="t03-add">Add habit</div>
+        </div>
+
+        <div data-hf-id="hf-l6g2" id="t03-cards">
+          <!-- (a) Morning Adhkar — the tapped card -->
+          <div data-hf-id="hf-zkls" class="t03-card" id="t03-card-a">
+            <div data-hf-id="hf-lhw0" class="t03-card-top">
+              <div data-hf-id="hf-y7yw">
+                <div data-hf-id="hf-8gw8" class="t03-time">5:15 AM</div>
+                <div data-hf-id="hf-s9ct" class="t03-title">Morning Adhkar</div>
+              </div>
+              <div data-hf-id="hf-mk39" class="t03-btn-wrap">
+                <div data-hf-id="hf-9rea" class="t03-ripple" id="t03-ripple"></div>
+                <div data-hf-id="hf-f0po" class="t03-btn" id="t03-btn-a"><span data-hf-id="hf-zjmc" id="t03-btn-a-label">Mark done</span></div>
+                <div data-hf-id="hf-1wco" class="t03-done" id="t03-done-a"><span data-hf-id="hf-3g60" class="t03-check">✓</span><span data-hf-id="hf-vijw">5:31 AM</span></div>
+              </div>
+            </div>
+            <div data-hf-id="hf-n4wi" class="t03-card-bottom">
+              <div data-hf-id="hf-zpiw" class="t03-rail">
+                <div data-hf-id="hf-fhdf" class="t03-mark"></div>
+                <div data-hf-id="hf-voyb" class="t03-mark"></div>
+                <div data-hf-id="hf-vana" class="t03-mark"></div>
+                <div data-hf-id="hf-uwc9" class="t03-mark"></div>
+                <div data-hf-id="hf-ui18" class="t03-mark"></div>
+                <div data-hf-id="hf-u3q7" class="t03-mark"></div>
+                <div data-hf-id="hf-sgss" class="t03-mark t03-open" id="t03-today-a"><div data-hf-id="hf-6m24" class="t03-mark-fill" id="t03-today-a-fill"></div></div>
+              </div>
+              <div data-hf-id="hf-ai8e" class="t03-streak"><span data-hf-id="hf-2azk" class="t03-streak-num" id="t03-streak-a">6</span> in a row</div>
+            </div>
+          </div>
+
+          <!-- (b) Read Qur'an — already done -->
+          <div data-hf-id="hf-ag3f" class="t03-card" id="t03-card-b">
+            <div data-hf-id="hf-c9t4" class="t03-card-top">
+              <div data-hf-id="hf-x11t">
+                <div data-hf-id="hf-b9mg" class="t03-time">Any time</div>
+                <div data-hf-id="hf-0pm0" class="t03-title">Read Qur'an</div>
+              </div>
+              <div data-hf-id="hf-f23t" class="t03-btn-wrap">
+                <div data-hf-id="hf-uhhk" class="t03-done"><span data-hf-id="hf-bab4" class="t03-check">✓</span><span data-hf-id="hf-x7bu">5:42 AM</span></div>
+              </div>
+            </div>
+            <div data-hf-id="hf-eora" class="t03-card-bottom">
+              <div data-hf-id="hf-5z9s" class="t03-rail">
+                <div data-hf-id="hf-tpf6" class="t03-mark"></div>
+                <div data-hf-id="hf-tb45" class="t03-mark"></div>
+                <div data-hf-id="hf-swt4" class="t03-mark"></div>
+                <div data-hf-id="hf-sii3" class="t03-mark"></div>
+                <div data-hf-id="hf-43kp" class="t03-mark"></div>
+                <div data-hf-id="hf-4hvq" class="t03-mark"></div>
+                <div data-hf-id="hf-4w6r" class="t03-mark"></div>
+              </div>
+              <div data-hf-id="hf-p042" class="t03-streak"><span data-hf-id="hf-l1fr" class="t03-streak-num">12</span> in a row</div>
+            </div>
+          </div>
+
+          <!-- (c) Fast Monday & Thursday -->
+          <div data-hf-id="hf-4adm" class="t03-card" id="t03-card-c">
+            <div data-hf-id="hf-b2w1" class="t03-card-top">
+              <div data-hf-id="hf-xfcu">
+                <div data-hf-id="hf-5he8" class="t03-time">Any time</div>
+                <div data-hf-id="hf-ao3c" class="t03-title">Fast Monday &amp; Thursday</div>
+              </div>
+              <div data-hf-id="hf-g90w" class="t03-btn-wrap">
+                <div data-hf-id="hf-u8p3" class="t03-btn">Mark done</div>
+              </div>
+            </div>
+            <div data-hf-id="hf-f32b" class="t03-card-bottom">
+              <div data-hf-id="hf-4scp" class="t03-rail">
+                <div data-hf-id="hf-5ahs" class="t03-mark"></div>
+                <div data-hf-id="hf-2icl" class="t03-mark"></div>
+                <div data-hf-id="hf-2wnm" class="t03-mark"></div>
+                <div data-hf-id="hf-3ayn" class="t03-mark"></div>
+                <div data-hf-id="hf-3p9o" class="t03-mark"></div>
+                <div data-hf-id="hf-0x4h" class="t03-mark"></div>
+                <div data-hf-id="hf-pef1" class="t03-mark t03-open"></div>
+              </div>
+              <div data-hf-id="hf-pef3" class="t03-streak"><span data-hf-id="hf-yw9i" class="t03-streak-num">6</span> in a row</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const ID = "03-today";
+      const TOTAL = 6;
+      const root = document.querySelector('[data-composition-id="03-today"]');
+      const q = (sel) => root.querySelector(sel);
+      const qa = (sel) => Array.from(root.querySelectorAll(sel));
+
+      const tl = gsap.timeline({ paused: true });
+
+      // ---------- Scene 1 (0.0–1.3s): kicker, then headline per-word ----------
+      tl.fromTo(
+        "#t03-kicker .t03-spike",
+        { opacity: 0, scale: 0.92 },
+        { opacity: 1, scale: 1, duration: 0.4, ease: "power2.out" },
+        0.0,
+      );
+      tl.fromTo(
+        "#t03-kicker .t03-kword",
+        { opacity: 0, y: 16 },
+        { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" },
+        0.08,
+      );
+      tl.fromTo(
+        qa("#t03-headline .t03-word"),
+        { opacity: 0, y: 48 },
+        { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", stagger: 0.12 },
+        0.22,
+      );
+
+      // ---------- Scene 2 (0.6–2.4s): phone rises; header + cards stagger ----------
+      tl.fromTo(
+        "#t03-phone",
+        { opacity: 0, y: 180 },
+        { opacity: 1, y: 0, duration: 1.1, ease: "power3.out" },
+        0.4,
+      );
+
+      // dynamic-content-sequencing: each block's reveal window is pre-computed
+      // from its content length, so the denser header/cards earn a touch more time.
+      const BLOCKS = [
+        { sel: "#t03-clock", text: "9:41" },
+        { sel: "#t03-header", text: "Today Monday, 21 September 1 of 3 done Add habit" },
+        { sel: "#t03-card-a", text: "5:15 AM Morning Adhkar Mark done 6 in a row" },
+        { sel: "#t03-card-b", text: "Any time Read Qur'an 5:42 AM 12 in a row" },
+        { sel: "#t03-card-c", text: "Any time Fast Monday & Thursday Mark done 6 in a row" },
+      ];
+      const BASE = 0.1;
+      const SEC_PER_CHAR = 0.0022;
+      let cursor = 0.95;
+      const SEQ = BLOCKS.map((b) => {
+        const start = cursor;
+        cursor += BASE + b.text.length * SEC_PER_CHAR;
+        return { ...b, start };
+      });
+      SEQ.forEach((b) => {
+        tl.fromTo(
+          b.sel,
+          { opacity: 0, y: 28 },
+          { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" },
+          b.start,
+        );
+      });
+
+      // ---------- Scene 3 (2.4–3.6s): tap Morning Adhkar "Mark done" ----------
+      const PRESS_START = 2.62;
+      const PRESS_DUR = 0.14;
+      const RELEASE_START = PRESS_START + PRESS_DUR;
+      tl.to(
+        "#t03-btn-a",
+        {
+          scale: 0.92,
+          backgroundColor: "rgba(190, 91, 61, 0.18)",
+          duration: PRESS_DUR,
+          ease: "power1.in",
+        },
+        PRESS_START,
+      );
+      tl.to(
+        "#t03-btn-a",
+        {
+          scale: 1,
+          backgroundColor: "rgba(190, 91, 61, 0.06)",
+          duration: 0.5,
+          ease: "back.out(2)",
+        },
+        RELEASE_START,
+      );
+      // clay press ripple — expanding circle behind the button, clipped by the card
+      tl.fromTo(
+        "#t03-ripple",
+        { scale: 0.3, opacity: 0 },
+        { scale: 5.2, opacity: 0.5, duration: 0.4, ease: "power2.out" },
+        RELEASE_START,
+      );
+      tl.to("#t03-ripple", { opacity: 0, duration: 0.45, ease: "power2.in" }, RELEASE_START + 0.4);
+      tl.to("#t03-btn-a-label", { opacity: 0.7, duration: 0.12, ease: "none" }, RELEASE_START + 0.12);
+
+      // ---------- Scene 4 (3.6–5.0s): done state, rail fill, streak + count tick ----------
+      const SWAP = 3.5;
+      tl.to("#t03-btn-a", { opacity: 0, scale: 0.9, duration: 0.16, ease: "power2.in" }, SWAP);
+      tl.fromTo(
+        "#t03-done-a",
+        { opacity: 0, scale: 0.8 },
+        { opacity: 1, scale: 1, duration: 0.45, ease: "power3.out" },
+        SWAP + 0.12,
+      );
+
+      // today's open clay-ring slot fills sage
+      const FILL_AT = 3.78;
+      tl.fromTo(
+        "#t03-today-a-fill",
+        { scale: 0 },
+        { scale: 1, duration: 0.5, ease: "power2.out" },
+        FILL_AT,
+      );
+      tl.to("#t03-today-a", { borderColor: "#7f9166", duration: 0.3, ease: "power2.out" }, FILL_AT);
+
+      // discrete-text-sequence: whole-state swaps at thresholds, reverse-searched
+      const STREAK_AT = 4.15;
+      const COUNT_AT = 4.45;
+      const TRACKS = [
+        {
+          el: q("#t03-btn-a-label"),
+          seq: [
+            { t: 0, text: "Mark done" },
+            { t: RELEASE_START + 0.12, text: "Saving…" },
+          ],
+        },
+        {
+          el: q("#t03-streak-a"),
+          seq: [
+            { t: 0, text: "6" },
+            { t: STREAK_AT, text: "7" },
+          ],
+        },
+        {
+          el: q("#t03-count-num"),
+          seq: [
+            { t: 0, text: "1" },
+            { t: COUNT_AT, text: "2" },
+          ],
+        },
+      ];
+      function textAt(seq, time) {
+        for (let i = seq.length - 1; i >= 0; i--) {
+          if (time >= seq[i].t) return seq[i].text;
+        }
+        return seq[0].text;
+      }
+      const last = TRACKS.map(() => null);
+      const driver = { t: 0 };
+      tl.to(
+        driver,
+        {
+          t: TOTAL,
+          duration: TOTAL,
+          ease: "none",
+          onUpdate: () => {
+            TRACKS.forEach((tr, i) => {
+              const next = textAt(tr.seq, driver.t);
+              if (next !== last[i]) {
+                tr.el.textContent = next;
+                last[i] = next;
+              }
+            });
+          },
+        },
+        0,
+      );
+      // small tick on each number swap (element already visible → immediateRender off)
+      tl.fromTo(
+        "#t03-streak-a",
+        { y: 14, opacity: 0.2 },
+        { y: 0, opacity: 1, duration: 0.35, ease: "power3.out", immediateRender: false },
+        STREAK_AT,
+      );
+      tl.fromTo(
+        "#t03-count-num",
+        { y: 14, opacity: 0.2 },
+        { y: 0, opacity: 1, duration: 0.35, ease: "power3.out", immediateRender: false },
+        COUNT_AT,
+      );
+
+      // ---------- Scene 5 (5.0–6.5s): held read, still ----------
+      // (driver tween above carries the timeline to the full 6.5s)
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

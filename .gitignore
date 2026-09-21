@@ -43,3 +43,6 @@ next-env.d.ts
 
 # browser test logs
 .playwright-mcp/
+
+# HyperFrames preview cache
+videos/**/.thumbnails/

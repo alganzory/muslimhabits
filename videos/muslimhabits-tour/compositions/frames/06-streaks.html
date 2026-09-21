@@ -1,0 +1,252 @@
+<template>
+  <div data-hf-id="hf-bmy7" id="root" data-composition-id="06-streaks" data-width="1080" data-height="1920" data-duration="4.4">
+    <style>
+      @font-face {
+        font-family: "Newsreader";
+        src: url("assets/fonts/Newsreader-400.woff2") format("woff2");
+        font-weight: 400;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Inter";
+        src: url("assets/fonts/Inter-400.woff2") format("woff2");
+        font-weight: 400;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: url("assets/fonts/JetBrainsMono-400.woff2") format("woff2");
+        font-weight: 400;
+        font-style: normal;
+      }
+
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: "Inter", sans-serif;
+        color: #f9f8f4;
+      }
+
+      .\30 6-streaks-bg {
+        position: absolute;
+        inset: 0;
+        background: #141414;
+      }
+
+      .\30 6-streaks-stage {
+        position: absolute;
+        inset: 0;
+      }
+
+      /* ---- headline block (y 200-500, shared with frames 03-05) ---- */
+      .\30 6-streaks-kicker {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 232px;
+        text-align: center;
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 400;
+        font-size: 30px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #91918b;
+      }
+      .\30 6-streaks-spike {
+        color: #be5b3d;
+        margin-right: 0.4em;
+      }
+      .\30 6-streaks-headline {
+        position: absolute;
+        left: 60px;
+        right: 60px;
+        top: 292px;
+        text-align: center;
+        font-family: "Newsreader", serif;
+        font-weight: 400;
+        font-size: 84px;
+        line-height: 1.06;
+        letter-spacing: -0.018em;
+        color: #f9f8f4;
+      }
+
+      /* ---- the enlarged occurrence rail: 5 rows x 7 marks ---- */
+      .\30 6-streaks-grid {
+        position: absolute;
+        left: 94px;
+        top: 600px;
+        width: 892px;
+        display: grid;
+        grid-template-columns: repeat(7, 112px);
+        column-gap: 18px;
+        row-gap: 38px;
+      }
+      .\30 6-streaks-pill {
+        position: relative;
+        width: 112px;
+        height: 46px;
+        border-radius: 9999px;
+        background: #333331;
+        box-shadow: inset 0 0 0 2px #474643;
+        overflow: hidden;
+      }
+      .\30 6-streaks-fill {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: 9999px;
+        background: #7f9166;
+        transform-origin: left center;
+      }
+      .\30 6-streaks-today {
+        position: absolute;
+        inset: 0;
+        border-radius: 9999px;
+        background: #141414;
+        box-shadow: inset 0 0 0 4px #be5b3d;
+      }
+
+      /* ---- number lockup ---- */
+      .\30 6-streaks-numwrap {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 1030px;
+        height: 360px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      .\30 6-streaks-num {
+        display: inline-block;
+        width: 460px;
+        text-align: center;
+        font-family: "Newsreader", serif;
+        font-weight: 400;
+        font-size: 360px;
+        line-height: 0.95;
+        letter-spacing: -0.025em;
+        font-variant-numeric: tabular-nums;
+        color: #f9f8f4;
+        transform-origin: center center;
+      }
+      .\30 6-streaks-unit {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 1414px;
+        text-align: center;
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 400;
+        font-size: 44px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #b9c7a4;
+      }
+    </style>
+
+    <div data-hf-id="hf-siw0" class="clip 06-streaks-bg" data-start="0" data-duration="4.4" data-track-index="0"></div>
+
+    <div data-hf-id="hf-c5u4" class="clip 06-streaks-stage" data-start="0" data-duration="4.4" data-track-index="1">
+      <div data-hf-id="hf-s2y1" class="06-streaks-kicker"><span data-hf-id="hf-xqsj" class="06-streaks-spike">✱</span>Streaks</div>
+      <div data-hf-id="hf-m1nr" class="06-streaks-headline">Watch it add up.</div>
+
+      <div data-hf-id="hf-hwgp" class="06-streaks-grid"></div>
+
+      <div data-hf-id="hf-xmef" class="06-streaks-numwrap"><span data-hf-id="hf-ql2u" class="06-streaks-num">0</span></div>
+      <div data-hf-id="hf-4gwj" class="06-streaks-unit">In a row</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script>
+      (function () {
+        var root = document.querySelector('[data-composition-id="06-streaks"]');
+        var q = function (c) { return root.getElementsByClassName(c)[0]; };
+
+        var kicker = q("06-streaks-kicker");
+        var headline = q("06-streaks-headline");
+        var grid = q("06-streaks-grid");
+        var num = q("06-streaks-num");
+        var unit = q("06-streaks-unit");
+
+        var TOTAL = 35;   // 5 rows x 7 marks — a month of days
+        var DONE = 30;    // filled sage
+        var TODAY = 30;   // index of the clay-ring open slot
+
+        var pills = [];
+        var fills = [];
+        var todayRing = null;
+        for (var i = 0; i < TOTAL; i++) {
+          var pill = document.createElement("span");
+          pill.className = "06-streaks-pill";
+          if (i < DONE) {
+            var f = document.createElement("span");
+            f.className = "06-streaks-fill";
+            pill.appendChild(f);
+            fills.push(f);
+          } else if (i === TODAY) {
+            todayRing = document.createElement("span");
+            todayRing.className = "06-streaks-today";
+            pill.appendChild(todayRing);
+          }
+          grid.appendChild(pill);
+          pills.push(pill);
+        }
+
+        var tl = gsap.timeline({ paused: true });
+
+        // Scene 1 (0.0–0.9s): kicker + headline reveal, upper third
+        tl.fromTo(kicker, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.0);
+        tl.fromTo(headline, { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 0.12);
+
+        // Scene 2a: the empty rail lands (border-grey pills), row by row
+        tl.fromTo(pills,
+          { opacity: 0, scale: 0.7 },
+          { opacity: 1, scale: 1, duration: 0.4, ease: "power3.out", stagger: { each: 0.012, from: "start" } },
+          0.4);
+
+        // number lockup appears at 0 — hero visible early
+        tl.fromTo(num.parentNode, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out" }, 0.5);
+
+        // Scene 2b (1.0–3.2s): fills sage mark by mark, left→right, row by row, accelerating.
+        // Mark i lands at FILL_START + FILL_DUR * sqrt(i/(DONE-1)) — gaps shrink as the streak grows.
+        var FILL_START = 1.0;
+        var FILL_DUR = 2.2;
+        for (var k = 0; k < fills.length; k++) {
+          var at = FILL_START + FILL_DUR * Math.sqrt(k / (DONE - 1));
+          tl.fromTo(fills[k], { scaleX: 0 }, { scaleX: 1, duration: 0.2, ease: "power2.out" }, at);
+        }
+
+        // Count 0 → 30 on the same accelerating clock (power2.in is the inverse of the sqrt spacing),
+        // scale grows with the value (counting-dynamic-scale). Final type size is static CSS.
+        var COUNT_START = FILL_START;
+        var COUNT_DUR = FILL_DUR;
+        var START_SCALE = 0.5;
+        var state = { value: 0 };
+        tl.to(state, {
+          value: DONE,
+          duration: COUNT_DUR,
+          ease: "power2.in",
+          onUpdate: function () { num.textContent = String(Math.round(state.value)); }
+        }, COUNT_START);
+        tl.fromTo(num, { scale: START_SCALE }, { scale: 1, duration: COUNT_DUR, ease: "power2.in" }, COUNT_START);
+
+        // unit arrives before the count peaks
+        tl.fromTo(unit, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 1.4);
+
+        // today: the clay open slot lights as the 30th mark lands
+        tl.fromTo(todayRing, { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.45, ease: "power3.out" }, 3.2);
+
+        // Scene 3 (3.4–4.5s): settle — number holds, a barely-there breath on the lockup
+        tl.fromTo(num.parentNode, { y: 0 }, { y: -6, duration: 1.1, ease: "sine.inOut" }, 3.4);
+        tl.fromTo(grid, { y: 0 }, { y: -4, duration: 1.1, ease: "sine.inOut" }, 3.4);
+
+        window.__timelines = window.__timelines || {};
+        window.__timelines["06-streaks"] = tl;
+      })();
+    </script>
+  </div>
+</template>

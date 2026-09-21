@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js" integrity="sha384-sG0Hv1tP1lZCk9KQmrIbY/XNwi+OY84GQqhMscbnsoBFqAz8KNCil1kvfL3Hbbk2" crossorigin="anonymous"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #000;
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #141414;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div data-hf-id="hf-coex" id="root" data-composition-id="main" data-start="0" data-duration="30" data-width="1080" data-height="1920">
+      <div data-hf-id="hf-zn1m" id="el-01-hook" class="scene" data-composition-id="01-hook" data-composition-src="compositions/frames/01-hook.html" data-start="0" data-duration="4.6" data-track-index="0"></div>
+
+      <div data-hf-id="hf-rz7q" id="el-02-intro" class="scene" data-composition-id="02-intro" data-composition-src="compositions/frames/02-intro.html" data-start="4" data-duration="3.4" data-track-index="1"></div>
+
+      <div data-hf-id="hf-oqkq" id="el-03-today" class="scene" data-composition-id="03-today" data-composition-src="compositions/frames/03-today.html" data-start="7" data-duration="6.5" data-track-index="0"></div>
+
+      <div data-hf-id="hf-gat1" id="el-04-presets" class="scene" data-composition-id="04-presets" data-composition-src="compositions/frames/04-presets.html" data-start="13" data-duration="5.5" data-track-index="1"></div>
+
+      <div data-hf-id="hf-w3t5" id="el-05-schedule" class="scene" data-composition-id="05-schedule" data-composition-src="compositions/frames/05-schedule.html" data-start="18" data-duration="5.5" data-track-index="0"></div>
+
+      <div data-hf-id="hf-2a47" id="el-06-streaks" class="scene" data-composition-id="06-streaks" data-composition-src="compositions/frames/06-streaks.html" data-start="23" data-duration="4.4" data-track-index="1"></div>
+
+      <div data-hf-id="hf-j7e4" id="el-07-outro" class="scene" data-composition-id="07-outro" data-composition-src="compositions/frames/07-outro.html" data-start="27" data-duration="3" data-track-index="0"></div>
+
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+      // ── frame transitions (injected by transitions.mjs) ──
+      (function () { var tl = window.__timelines["main"];
+        tl.to("#el-01-hook", { filter: "blur(10px)", scale: 1.03, opacity: 0, duration: 0.6, ease: "power2.inOut" }, 4);
+        tl.fromTo("#el-02-intro", { filter: "blur(10px)", scale: 0.97, opacity: 0 }, { filter: "blur(0px)", scale: 1, opacity: 1, duration: 0.6, ease: "power2.inOut" }, 4);
+        tl.to("#el-02-intro", { scale: 2.5, opacity: 0, filter: "blur(8px)", duration: 0.4, ease: "power3.in" }, 7);
+        tl.fromTo("#el-03-today", { scale: 0.5, opacity: 0, filter: "blur(8px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "power3.out" }, 7);
+        tl.to("#el-03-today", { x: -1080, duration: 0.5, ease: "power3.inOut" }, 13);
+        tl.fromTo("#el-04-presets", { x: 1080, opacity: 1 }, { x: 0, duration: 0.5, ease: "power3.inOut" }, 13);
+        tl.to("#el-04-presets", { x: -1080, duration: 0.5, ease: "power3.inOut" }, 18);
+        tl.fromTo("#el-05-schedule", { x: 1080, opacity: 1 }, { x: 0, duration: 0.5, ease: "power3.inOut" }, 18);
+        tl.to("#el-05-schedule", { opacity: 0, duration: 0.5, ease: "power2.inOut" }, 23);
+        tl.fromTo("#el-06-streaks", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.inOut" }, 23);
+        tl.to("#el-06-streaks", { scale: 2.5, opacity: 0, filter: "blur(8px)", duration: 0.4, ease: "power3.in" }, 27);
+        tl.fromTo("#el-07-outro", { scale: 0.5, opacity: 0, filter: "blur(8px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "power3.out" }, 27);
+        tl.to({}, { duration: 30 }, 0); // full-span anchor — main.duration() == composition total (Studio master duration)
+      })();
+    </script>
+  </body>
+</html>

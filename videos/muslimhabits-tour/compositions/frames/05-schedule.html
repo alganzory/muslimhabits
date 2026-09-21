@@ -1,0 +1,582 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    @font-face {
+      font-family: "Newsreader";
+      src: url("assets/fonts/Newsreader-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Inter";
+      src: url("assets/fonts/Inter-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Inter";
+      src: url("assets/fonts/Inter-500.woff2") format("woff2");
+      font-weight: 500;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "JetBrains Mono";
+      src: url("assets/fonts/JetBrainsMono-500.woff2") format("woff2");
+      font-weight: 500;
+      font-style: normal;
+      font-display: block;
+    }
+
+    #root {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      color: #f9f8f4;
+      font-family: "Inter", sans-serif;
+    }
+
+    #s05-bg {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      background: #141414;
+    }
+
+    #s05-stage {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* ---------- headline block (y 200–500) ---------- */
+    #s05-kicker {
+      position: absolute;
+      left: 120px;
+      top: 290px;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 500;
+      font-size: 28px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #91918b;
+      white-space: nowrap;
+    }
+    #s05-kicker .s05-spike {
+      color: #be5b3d;
+      margin-right: 14px;
+    }
+    #s05-headline {
+      position: absolute;
+      left: 120px;
+      top: 346px;
+      width: 860px;
+      font-family: "Newsreader", Georgia, serif;
+      font-weight: 400;
+      font-size: 84px;
+      line-height: 1.06;
+      letter-spacing: -0.018em;
+      color: #f9f8f4;
+      white-space: nowrap;
+    }
+    .s05-word {
+      display: inline-block;
+      margin-right: 0.22em;
+    }
+
+    /* ---------- phone slab (shared geometry with 03 / 04) ---------- */
+    #s05-phone {
+      position: absolute;
+      left: 120px;
+      top: 560px;
+      width: 840px;
+      height: 1240px;
+      border-radius: 64px;
+      border: 1px solid #333331;
+      background: #141414;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    #s05-clock {
+      position: absolute;
+      left: 48px;
+      top: 40px;
+      font-family: "Inter", sans-serif;
+      font-weight: 500;
+      font-size: 22px;
+      color: #91918b;
+    }
+    #s05-screen-title {
+      position: absolute;
+      left: 48px;
+      top: 104px;
+      font-family: "Newsreader", Georgia, serif;
+      font-size: 56px;
+      line-height: 1.1;
+      letter-spacing: -0.018em;
+      color: #f9f8f4;
+    }
+
+    .s05-label {
+      position: absolute;
+      left: 48px;
+      font-family: "Inter", sans-serif;
+      font-weight: 500;
+      font-size: 22px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #91918b;
+    }
+
+    /* title input */
+    #s05-input {
+      position: absolute;
+      left: 48px;
+      top: 258px;
+      width: 744px;
+      height: 96px;
+      box-sizing: border-box;
+      background: #141414;
+      border: 1px solid #474643;
+      border-radius: 10px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      font-size: 34px;
+      font-weight: 400;
+      white-space: pre;
+    }
+    #s05-typed {
+      color: #f9f8f4;
+      white-space: pre;
+    }
+    #s05-placeholder {
+      position: absolute;
+      left: 28px;
+      top: 0;
+      height: 94px;
+      display: flex;
+      align-items: center;
+      color: #91918b;
+      white-space: pre;
+    }
+    #s05-caret {
+      display: inline-block;
+      width: 3px;
+      height: 42px;
+      margin-left: 2px;
+      background: #be5b3d;
+      vertical-align: -6px;
+    }
+
+    /* live summary line — the bound surface */
+    #s05-summary {
+      position: absolute;
+      left: 48px;
+      top: 372px;
+      width: 744px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      font-size: 28px;
+      font-weight: 500;
+      color: #f9f8f4;
+      white-space: pre;
+    }
+    #s05-summary-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #b9c7a4;
+      margin-right: 16px;
+      flex: none;
+    }
+
+    /* repeats pills */
+    #s05-pills {
+      position: absolute;
+      left: 48px;
+      top: 512px;
+      width: 744px;
+      height: 68px;
+      display: flex;
+      gap: 12px;
+    }
+    .s05-pill {
+      height: 68px;
+      padding: 0 22px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      border-radius: 9999px;
+      border: 1px solid #474643;
+      background: #141414;
+      color: #91918b;
+      font-size: 24px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    #s05-pill-every {
+      background: #be5b3d;
+      border-color: #be5b3d;
+      color: #f9f8f4;
+    }
+
+    /* weekday grid */
+    #s05-grid {
+      position: absolute;
+      left: 48px;
+      top: 606px;
+      width: 744px;
+      height: 92px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+    }
+    .s05-day {
+      height: 92px;
+      box-sizing: border-box;
+      border-radius: 10px;
+      border: 1px solid #474643;
+      background: #141414;
+      color: #91918b;
+      font-size: 24px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* reminder row */
+    #s05-reminder {
+      position: absolute;
+      left: 48px;
+      top: 808px;
+      width: 744px;
+      height: 96px;
+      display: flex;
+      align-items: center;
+    }
+    #s05-toggle {
+      position: relative;
+      width: 100px;
+      height: 58px;
+      box-sizing: border-box;
+      border-radius: 9999px;
+      border: 1px solid #474643;
+      background: #2a2a29;
+      flex: none;
+    }
+    #s05-knob {
+      position: absolute;
+      left: 5px;
+      top: 5px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: #f9f8f4;
+    }
+    #s05-remind-text {
+      margin-left: 24px;
+      font-size: 28px;
+      font-weight: 400;
+      color: #f9f8f4;
+    }
+    #s05-time {
+      margin-left: auto;
+      width: 236px;
+      height: 96px;
+      box-sizing: border-box;
+      border-radius: 10px;
+      border: 1px solid #474643;
+      background: #141414;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 500;
+      color: #f9f8f4;
+      white-space: pre;
+    }
+
+    #s05-rule {
+      position: absolute;
+      left: 48px;
+      top: 962px;
+      width: 744px;
+      height: 1px;
+      background: #333331;
+    }
+
+    #s05-save {
+      position: absolute;
+      left: 48px;
+      top: 1000px;
+      width: 744px;
+      height: 104px;
+      border-radius: 12px;
+      background: #be5b3d;
+      color: #f9f8f4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: 500;
+    }
+  </style>
+
+  <div data-hf-id="hf-kax2" id="root" data-composition-id="05-schedule" data-start="0" data-duration="5.5" data-width="1080" data-height="1920">
+    <div data-hf-id="hf-zdzw" id="s05-bg" class="clip" data-start="0" data-duration="5.5" data-track-index="0"></div>
+
+    <div data-hf-id="hf-appu" id="s05-stage" class="clip" data-start="0" data-duration="5.5" data-track-index="1">
+      <div data-hf-id="hf-dxbu" id="s05-kicker"><span data-hf-id="hf-qpuf" class="s05-spike">✱</span>Custom</div>
+      <div data-hf-id="hf-uv1e" id="s05-headline">
+        <span data-hf-id="hf-4d99" class="s05-word">Your</span><span data-hf-id="hf-ajgl" class="s05-word">days.</span><span data-hf-id="hf-shm9" class="s05-word">Your</span><span data-hf-id="hf-f29z" class="s05-word">time.</span>
+      </div>
+
+      <div data-hf-id="hf-21su" id="s05-phone">
+        <div data-hf-id="hf-9bsg" id="s05-clock">9:41</div>
+        <div data-hf-id="hf-gtxx" id="s05-screen-title">New habit</div>
+
+        <div data-hf-id="hf-jshu" class="s05-label" style="top: 220px">Title</div>
+        <div data-hf-id="hf-0acy" id="s05-input">
+          <span data-hf-id="hf-pu89" id="s05-placeholder">e.g. Read Quran</span><span data-hf-id="hf-6sx3" id="s05-typed"></span><span data-hf-id="hf-ssja" id="s05-caret"></span>
+        </div>
+
+        <div data-hf-id="hf-pzdm" id="s05-summary"><span data-hf-id="hf-tc5x" id="s05-summary-dot"></span><span data-hf-id="hf-7f3i" id="s05-summary-text">Every day</span></div>
+
+        <div data-hf-id="hf-v0gb" class="s05-label" style="top: 474px">Repeats</div>
+        <div data-hf-id="hf-ppu6" id="s05-pills">
+          <div data-hf-id="hf-g989" class="s05-pill" id="s05-pill-every">Every day</div>
+          <div data-hf-id="hf-zc9d" class="s05-pill">Weekdays</div>
+          <div data-hf-id="hf-wktz" class="s05-pill">Weekend</div>
+          <div data-hf-id="hf-ct4g" class="s05-pill" id="s05-pill-custom">Custom days</div>
+        </div>
+
+        <div data-hf-id="hf-q892" id="s05-grid">
+          <div data-hf-id="hf-rid3" class="s05-day">Sun</div>
+          <div data-hf-id="hf-k1el" class="s05-day" id="s05-day-mon">Mon</div>
+          <div data-hf-id="hf-q1qj" class="s05-day">Tue</div>
+          <div data-hf-id="hf-yhh5" class="s05-day">Wed</div>
+          <div data-hf-id="hf-ixwq" class="s05-day">Thu</div>
+          <div data-hf-id="hf-yczh" class="s05-day" id="s05-day-fri">Fri</div>
+          <div data-hf-id="hf-ax75" class="s05-day">Sat</div>
+        </div>
+
+        <div data-hf-id="hf-lxd4" class="s05-label" style="top: 770px">Reminder</div>
+        <div data-hf-id="hf-2xmk" id="s05-reminder">
+          <div data-hf-id="hf-um9i" id="s05-toggle"><div data-hf-id="hf-vb5e" id="s05-knob"></div></div>
+          <div data-hf-id="hf-r4a4" id="s05-remind-text">Remind me</div>
+          <div data-hf-id="hf-5ndl" id="s05-time"><span data-hf-id="hf-d8c4" id="s05-time-text">--:--</span></div>
+        </div>
+
+        <div data-hf-id="hf-trg4" id="s05-rule"></div>
+        <div data-hf-id="hf-nj06" id="s05-save">Save habit</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const DURATION = 5;
+
+      const CLAY = "#be5b3d";
+      const CLAY15 = "rgba(190,91,61,0.15)";
+      const CREAM = "#f9f8f4";
+      const MUTED = "#91918b";
+      const INK = "#141414";
+      const BORDER = "#474643";
+
+      // ---------- discrete text sequences (reverse-searched each frame) ----------
+      const TITLE_SEQ = [
+        { t: 0.0, text: "" },
+        { t: 0.62, text: "G" },
+        { t: 0.69, text: "Gi" },
+        { t: 0.76, text: "Giv" },
+        { t: 0.84, text: "Give" },
+        { t: 0.98, text: "Give " },
+        { t: 1.14, text: "Give s" },
+        { t: 1.21, text: "Give sa" },
+        { t: 1.29, text: "Give sad" },
+        { t: 1.36, text: "Give sada" },
+        { t: 1.44, text: "Give sadaq" },
+        { t: 1.52, text: "Give sadaqa" },
+        { t: 1.6, text: "Give sadaqah" },
+      ];
+      const SUMMARY_SEQ = [
+        { t: 0.0, text: "Every day" },
+        { t: 1.9, text: "Pick days" },
+        { t: 2.36, text: "Mondays" },
+        { t: 2.82, text: "Mondays and Fridays" },
+        { t: 3.86, text: "Mondays and Fridays · 9:00 PM" },
+      ];
+      const TIME_SEQ = [
+        { t: 0.0, text: "--:--" },
+        { t: 3.7, text: "9:00 PM" },
+      ];
+      function at(seq, time) {
+        for (let i = seq.length - 1; i >= 0; i--) {
+          if (time >= seq[i].t) return seq[i].text;
+        }
+        return seq[0].text;
+      }
+
+      const typedEl = document.getElementById("s05-typed");
+      const phEl = document.getElementById("s05-placeholder");
+      const caretEl = document.getElementById("s05-caret");
+      const sumEl = document.getElementById("s05-summary-text");
+      const timeEl = document.getElementById("s05-time-text");
+
+      // caret: solid while keystrokes land, square-wave blink otherwise; leaves the
+      // field once focus moves to the schedule controls. Pure function of t.
+      const CHANGE_TIMES = TITLE_SEQ.filter((e, i) => i > 0).map((e) => e.t);
+      const TYPING_GRACE = 0.06;
+      const CARET_ON = 0.35;
+      const CARET_OFF = 1.86;
+      const BLINK_PERIOD = DURATION / 6; // whole cycles over the frame
+
+      const driver = { t: 0 };
+      function render() {
+        const t = driver.t;
+        const typed = at(TITLE_SEQ, t);
+        typedEl.textContent = typed;
+        phEl.style.opacity = typed.length ? "0" : "1";
+        sumEl.textContent = at(SUMMARY_SEQ, t);
+        timeEl.textContent = at(TIME_SEQ, t);
+
+        let caretVisible = false;
+        if (t >= CARET_ON && t < CARET_OFF) {
+          const typing = CHANGE_TIMES.some((c) => c <= t && t - c < TYPING_GRACE + 0.1);
+          caretVisible = typing || Math.sin((2 * Math.PI * (t - CARET_ON)) / BLINK_PERIOD + 0.001) > 0;
+        }
+        caretEl.style.opacity = caretVisible ? "1" : "0";
+      }
+      render();
+      tl.to(driver, { t: DURATION, duration: DURATION, ease: "none", onUpdate: render }, 0);
+
+      // ---------- Scene 1 (0.0–1.0): kicker + headline ----------
+      tl.fromTo(
+        "#s05-kicker",
+        { opacity: 0, y: 18 },
+        { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" },
+        0.05,
+      );
+      tl.fromTo(
+        "#s05-headline .s05-word",
+        { opacity: 0, y: 46 },
+        { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", stagger: 0.09 },
+        0.15,
+      );
+
+      // ---------- Scene 2 (0.6–1.8): title types in; input takes focus ----------
+      tl.fromTo(
+        "#s05-input",
+        { borderColor: BORDER },
+        { borderColor: CLAY, duration: 0.2, ease: "power2.out" },
+        0.35,
+      );
+      tl.fromTo(
+        "#s05-input",
+        { borderColor: CLAY },
+        { borderColor: BORDER, duration: 0.25, ease: "power2.out", immediateRender: false },
+        1.82,
+      );
+
+      // ---------- Scene 3 (1.8–3.2): Custom days → Mon → Fri, summary follows ----------
+      tl.fromTo(
+        "#s05-pill-every",
+        { backgroundColor: CLAY, borderColor: CLAY, color: CREAM },
+        { backgroundColor: INK, borderColor: BORDER, color: MUTED, duration: 0.2, ease: "power2.out" },
+        1.9,
+      );
+      tl.fromTo(
+        "#s05-pill-custom",
+        { backgroundColor: INK, borderColor: BORDER, color: MUTED },
+        { backgroundColor: CLAY, borderColor: CLAY, color: CREAM, duration: 0.2, ease: "power2.out" },
+        1.9,
+      );
+      tl.fromTo(
+        "#s05-pill-custom",
+        { scale: 0.93 },
+        { scale: 1, duration: 0.4, ease: "back.out(2.4)", immediateRender: false },
+        1.9,
+      );
+      // grid wakes up once Custom days owns the schedule
+      tl.fromTo("#s05-grid", { opacity: 0.4 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 1.95);
+
+      [
+        ["#s05-day-mon", 2.36],
+        ["#s05-day-fri", 2.82],
+      ].forEach(([sel, t]) => {
+        tl.fromTo(
+          sel,
+          { backgroundColor: INK, borderColor: BORDER, color: MUTED },
+          { backgroundColor: CLAY15, borderColor: CLAY, color: CREAM, duration: 0.18, ease: "power2.out" },
+          t,
+        );
+        tl.fromTo(sel, { scale: 0.9 }, { scale: 1, duration: 0.42, ease: "power3.out" }, t);
+      });
+
+      // summary line: each state lands warm, then settles — the bound surface answering
+      tl.fromTo(
+        "#s05-summary-text",
+        { color: CREAM },
+        { color: MUTED, duration: 0.2, ease: "power2.out" },
+        1.9,
+      );
+      [2.36, 2.82, 3.86].forEach((t) => {
+        tl.fromTo(
+          "#s05-summary-text",
+          { color: CLAY },
+          { color: CREAM, duration: 0.55, ease: "power2.out", immediateRender: false },
+          t,
+        );
+        tl.fromTo(
+          "#s05-summary-text",
+          { x: -8 },
+          { x: 0, duration: 0.3, ease: "power3.out", immediateRender: false },
+          t,
+        );
+      });
+
+      // ---------- Scene 4 (3.2–4.3): reminder on, time appears ----------
+      tl.fromTo(
+        "#s05-toggle",
+        { backgroundColor: "#2a2a29", borderColor: BORDER },
+        { backgroundColor: CLAY, borderColor: CLAY, duration: 0.3, ease: "power2.out" },
+        3.3,
+      );
+      tl.fromTo("#s05-knob", { x: 0 }, { x: 42, duration: 0.45, ease: "power3.out" }, 3.3);
+      tl.fromTo(
+        "#s05-time",
+        { opacity: 0.4, borderColor: BORDER },
+        { opacity: 1, borderColor: CLAY, duration: 0.3, ease: "power2.out" },
+        3.62,
+      );
+      tl.fromTo(
+        "#s05-time-text",
+        { y: 14 },
+        { y: 0, duration: 0.35, ease: "power3.out", immediateRender: false },
+        3.7,
+      );
+      tl.fromTo(
+        "#s05-time",
+        { borderColor: CLAY },
+        { borderColor: BORDER, duration: 0.4, ease: "power2.out", immediateRender: false },
+        4.05,
+      );
+
+      // ---------- Scene 5 (4.3–5.0): hold still ----------
+      tl.set({}, {}, DURATION);
+
+      window.__timelines["05-schedule"] = tl;
+    })();
+  </script>
+</template>

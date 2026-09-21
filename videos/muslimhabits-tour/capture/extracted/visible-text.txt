@@ -1,0 +1,113 @@
+# MuslimHabits — v1 Product and Implementation Specification
+
+## 1. Overview
+
+MuslimHabits is a bilingual web-based habit tracker for Muslims.
+
+It allows users to create recurring habits such as:
+
+* Reading Qur’an daily
+* Reading morning adhkar
+* Reading evening adhkar
+* Reading Surah Al-Kahf every Friday
+* Fasting Monday and Thursday
+* Any custom religious or personal habit
+
+Each scheduled habit has a binary state for its current occurrence:
+
+* Not completed
+* Completed
+
+Users authenticate using email and password. Their habits and completion records are stored privately in Supabase.
+
+The product is intentionally scoped as a weekend project rather than a production-grade SaaS.
+
+---
+
+## 2. Core Product Decisions
+
+These decisions define the v1 behavior:
+
+1. Each habit is binary: completed or not completed.
+2. A habit can have a recurring weekly schedule consisting of any combination of weekdays.
+3. Each habit can have one optional reminder time.
+4. A habit can have no more than one occurrence per local calendar day.
+5. Users can only complete the current scheduled occurrence.
+6. Users cannot complete past or future occurrences.
+7. A completion cannot be undone, edited, or deleted.
+8. Reminder time does not restrict when a habit can be completed.
+9. Presets are templates. When selected, they create a private user-owned habit.
+10. Arabic and English are supported throughout the interface.
+11. Arabic uses a complete right-to-left layout.
+12. Habits are archived rather than permanently deleted.
+
+---
+
+## 3. Goals
+
+### Primary goals
+
+* Let a user quickly see the habits due today.
+* Let a user permanently mark a due habit as completed.
+* Provide useful Islamic habit presets.
+* Let users create custom recurring habits.
+* Support flexible daily and weekly schedules.
+* Provide in-app reminders while the application is open.
+* Show simple streak and completion statistics.
+* Store each user’s data securely and privately.
+* Provide a complete Arabic and English experience.
+
+### Success criteria
+
+A new user should be able to:
+
+1. Create an account.
+2. Select one or more presets.
+3. Reach the Today screen.
+4. Complete a habit.
+5. Create a custom habit.
+6. Set a reminder on a habit.
+
+This should require no explanation outside the interface.
+
+---
+
+## 4. Non-Goals
+
+The following are explicitly outside v1:
+
+* Social profiles
+* Friends or followers
+---
+workflow: product-launch-video
+flow: automation
+storyboard: no
+message: "Keep your daily ibadah on track: one tap a day, and your streak shows it"
+destination: shorts
+aspect: 1080x1920
+language: en
+length: 30s
+angle: feature-walkthrough
+narration: no
+---
+
+## Intent
+
+A show-it tour of MuslimHabits, a habit tracker for Muslims: a walkthrough of its features.
+User's words: "Just a walkthrough the features"; on scope: "do what you deem fit".
+
+## Customizations
+
+- Features, in order: Today (tap to complete, progress fills); add from presets
+  (Qur'an, Morning/Evening Adhkar, Al-Kahf on Friday, Fasting Mon & Thu); custom
+  weekly schedule + reminder time; streaks & history rail.
+- Visuals: rebuild the app UI from the repo's real design tokens (styles/tokens.css)
+  and component layouts, with no site capture. The user chose this explicitly over capturing
+  the running app.
+- Audio: calm music bed and on-screen text, no voiceover.
+
+## Notes
+
+- Do NOT show Arabic/RTL or push notifications; neither is built yet.
+- Completions are one-way (no undo); show only today being completed, never past/future days.
+- Brand: dark ink #141414, cream #f9f8f4, clay #be5b3d (action), sage #7f9166 (done), Newsreader display + Inter body.

@@ -1,0 +1,139 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    @font-face {
+      font-family: "Newsreader";
+      src: url("assets/fonts/Newsreader-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "Inter";
+      src: url("assets/fonts/Inter-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      container-type: size;
+    }
+    #intro-02-ground {
+      position: absolute;
+      inset: 0;
+      background: #141414;
+    }
+    #intro-02-stage {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 1600px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 64px;
+      box-sizing: border-box;
+    }
+    #intro-02-wordmark {
+      margin: 0;
+      font-family: "Newsreader", serif;
+      font-weight: 400;
+      font-size: 150px;
+      line-height: 1;
+      letter-spacing: -0.028em;
+      color: #f9f8f4;
+      white-space: nowrap;
+      text-align: center;
+    }
+    #intro-02-wordmark .intro-02-accent {
+      color: #be5b3d;
+    }
+    #intro-02-rule {
+      display: block;
+      width: 320px;
+      height: 2px;
+      margin: 64px 0 56px;
+      overflow: visible;
+    }
+    #intro-02-rule line {
+      fill: none;
+      stroke: #91918b;
+      stroke-width: 1;
+      stroke-linecap: round;
+    }
+    #intro-02-subline {
+      margin: 0;
+      max-width: 800px;
+      font-family: "Inter", sans-serif;
+      font-weight: 400;
+      font-size: 46px;
+      line-height: 1.4;
+      letter-spacing: -0.005em;
+      color: #f9f8f4;
+      opacity: 0.72;
+      text-align: center;
+      text-wrap: balance;
+    }
+  </style>
+
+  <div data-hf-id="hf-yf6j" id="root" data-composition-id="02-intro" data-width="1080" data-height="1920" data-duration="3.4">
+    <div data-hf-id="hf-yi5c" id="intro-02-ground" class="clip" data-start="0" data-duration="3.4" data-track-index="0"></div>
+
+    <div data-hf-id="hf-n98k" id="intro-02-stage" class="clip" data-start="0" data-duration="3.4" data-track-index="1">
+      <h1 data-hf-id="hf-u9gj" id="intro-02-wordmark">Muslim<span data-hf-id="hf-uy1k" class="intro-02-accent">Habits</span></h1>
+      <svg data-hf-id="hf-1vgl" id="intro-02-rule" viewBox="0 0 320 2" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <line data-hf-id="hf-oikm" id="intro-02-rule-l" x1="160" y1="1" x2="0" y2="1" />
+        <line data-hf-id="hf-bg3t" id="intro-02-rule-r" x1="160" y1="1" x2="320" y2="1" />
+      </svg>
+      <p data-hf-id="hf-9xp1" id="intro-02-subline">A habit tracker for your daily ibadah.</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      // Hairline rule: measure each half and hide it via dash offset (svg-path-draw).
+      ["#intro-02-rule-l", "#intro-02-rule-r"].forEach(function (sel) {
+        const el = document.querySelector(sel);
+        if (!el) return;
+        const len = el.getTotalLength ? el.getTotalLength() : 160;
+        el.style.strokeDasharray = String(len);
+        el.style.strokeDashoffset = String(len);
+      });
+
+      // Scene 1 (0.0–1.2s): the ONE restrained move — wordmark slide-up crossfade.
+      tl.fromTo(
+        "#intro-02-wordmark",
+        { opacity: 0, y: 70 },
+        { opacity: 1, y: 0, duration: 1.05, ease: "power3.out" },
+        0.1,
+      );
+
+      // Scene 2 (1.2–2.2s): hairline draws center-out, subline fades up beneath.
+      tl.fromTo(
+        ["#intro-02-rule-l", "#intro-02-rule-r"],
+        { strokeDashoffset: function (i, el) { return el.getTotalLength ? el.getTotalLength() : 160; } },
+        { strokeDashoffset: 0, duration: 0.6, ease: "power2.out" },
+        1.2,
+      );
+      tl.fromTo(
+        "#intro-02-subline",
+        { opacity: 0, y: 18 },
+        { opacity: 0.72, y: 0, duration: 0.7, ease: "power1.out" },
+        1.45,
+      );
+
+      // Scene 3 (2.2–3.0s): held still read. Pad the timeline to the full duration.
+      tl.set({}, {}, 3);
+
+      window.__timelines["02-intro"] = tl;
+    })();
+  </script>
+</template>

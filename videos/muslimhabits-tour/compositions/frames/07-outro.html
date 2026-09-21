@@ -1,0 +1,265 @@
+<template id="07-outro-template">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    @font-face {
+      font-family: "Newsreader";
+      font-style: normal;
+      font-weight: 400;
+      src: url("assets/fonts/Newsreader-400.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Newsreader";
+      font-style: italic;
+      font-weight: 400;
+      src: url("assets/fonts/Newsreader-400-italic.woff2") format("woff2");
+    }
+
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      color: #f9f8f4;
+    }
+
+    .o7-ground {
+      position: absolute;
+      inset: 0;
+      background: #141414;
+    }
+
+    .o7-stage {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* Lockup group: wordmark + underline + tagline, centered in the upper-middle band */
+    .o7-lockup {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 640px;
+      height: 460px;
+      transform-origin: 50% 40%;
+    }
+
+    .o7-glow {
+      position: absolute;
+      left: 90px;
+      right: 90px;
+      top: -160px;
+      height: 560px;
+      border-radius: 50%;
+      background: radial-gradient(
+        ellipse at 50% 50%,
+        rgba(190, 91, 61, 0.85) 0%,
+        rgba(160, 70, 45, 0.45) 35%,
+        rgba(140, 60, 40, 0) 70%
+      );
+      opacity: 0;
+      z-index: 1;
+    }
+
+    .o7-wordmark {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 60px;
+      text-align: center;
+      font-family: "Newsreader", serif;
+      font-weight: 400;
+      font-size: 150px;
+      line-height: 1;
+      letter-spacing: -0.022em;
+      white-space: nowrap;
+      z-index: 2;
+    }
+
+    .o7-ch {
+      display: inline-block;
+    }
+    .o7-cream {
+      color: #f9f8f4;
+    }
+    .o7-clay {
+      color: #be5b3d;
+    }
+
+    /* Rail pills + the underline they collapse into share one wrapper and center */
+    .o7-swap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 262px;
+      height: 28px;
+      z-index: 2;
+    }
+
+    .o7-pills {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      transform-origin: 50% 50%;
+    }
+
+    .o7-pill {
+      width: 72px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #7f9166;
+    }
+    .o7-pill.o7-soft {
+      background: #b9c7a4;
+    }
+
+    .o7-line {
+      position: absolute;
+      left: 50%;
+      top: 8px;
+      width: 240px;
+      height: 8px;
+      margin-left: -120px;
+      border-radius: 9999px;
+      background: #7f9166;
+      transform-origin: 50% 50%;
+      opacity: 0;
+      z-index: 3;
+    }
+
+    .o7-tagline {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 340px;
+      text-align: center;
+      font-family: "Newsreader", serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: 64px;
+      line-height: 1.1;
+      letter-spacing: -0.012em;
+      color: #f9f8f4;
+      z-index: 2;
+    }
+
+    .o7-fade {
+      position: absolute;
+      inset: 0;
+      background: #141414;
+      opacity: 0;
+    }
+  </style>
+
+  <div data-hf-id="hf-iazp" id="root" data-composition-id="07-outro" data-start="0" data-duration="3" data-width="1080" data-height="1920">
+    <div data-hf-id="hf-pyhc" id="07-outro-ground" class="clip o7-ground" data-start="0" data-duration="3" data-track-index="0"></div>
+
+    <div data-hf-id="hf-vd0t" id="07-outro-stage" class="clip o7-stage" data-start="0" data-duration="3" data-track-index="1">
+      <div data-hf-id="hf-roy9" id="07-outro-lockup" class="o7-lockup">
+        <div data-hf-id="hf-41xj" id="07-outro-glow" class="o7-glow"></div>
+
+        <div data-hf-id="hf-ql6j" id="07-outro-wordmark" class="o7-wordmark">
+          <span data-hf-id="hf-5xkn" class="o7-ch o7-cream">M</span><span data-hf-id="hf-q1bj" class="o7-ch o7-cream">u</span><span data-hf-id="hf-qtxl" class="o7-ch o7-cream">s</span><span data-hf-id="hf-tm2s" class="o7-ch o7-cream">l</span><span data-hf-id="hf-uszv" class="o7-ch o7-cream">i</span><span data-hf-id="hf-t7rr" class="o7-ch o7-cream">m</span><span data-hf-id="hf-amej" class="o7-ch o7-clay">H</span><span data-hf-id="hf-1hcw" class="o7-ch o7-clay">a</span><span data-hf-id="hf-0aft" class="o7-ch o7-clay">b</span><span data-hf-id="hf-yawo" class="o7-ch o7-clay">i</span><span data-hf-id="hf-t4xb" class="o7-ch o7-clay">t</span><span data-hf-id="hf-ubue" class="o7-ch o7-clay">s</span>
+        </div>
+
+        <div data-hf-id="hf-4mk6" class="o7-swap">
+          <div data-hf-id="hf-e9ah" id="07-outro-pills" class="o7-pills">
+            <div data-hf-id="hf-eq7u" class="o7-pill"></div>
+            <div data-hf-id="hf-y3mp" class="o7-pill o7-soft"></div>
+            <div data-hf-id="hf-6ify" class="o7-pill"></div>
+            <div data-hf-id="hf-7iet" class="o7-pill o7-soft"></div>
+            <div data-hf-id="hf-6wqz" class="o7-pill"></div>
+            <div data-hf-id="hf-8pbw" class="o7-pill o7-soft"></div>
+            <div data-hf-id="hf-7b20" class="o7-pill"></div>
+          </div>
+          <div data-hf-id="hf-ss5t" id="07-outro-line" class="o7-line"></div>
+        </div>
+
+        <div data-hf-id="hf-vgv8" id="07-outro-tagline" class="o7-tagline">Small deeds. Every day.</div>
+      </div>
+    </div>
+
+    <div data-hf-id="hf-7ays" id="07-outro-fade" class="clip o7-fade" data-start="0" data-duration="3" data-track-index="2"></div>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.querySelector('[data-composition-id="07-outro"]');
+      const q = (sel) => root.querySelector(sel);
+      const qa = (sel) => Array.from(root.querySelectorAll(sel));
+
+      const tl = gsap.timeline({ paused: true });
+
+      const pillsWrap = q(".o7-pills");
+      const pills = qa(".o7-pill");
+      const line = q(".o7-line");
+      const glow = q(".o7-glow");
+      const chars = qa(".o7-ch");
+      const tagline = q(".o7-tagline");
+      const lockup = q(".o7-lockup");
+      const fade = q(".o7-fade");
+
+      // Scene 1 (0.0–1.1s): seven sage pills slide in as a centered row...
+      tl.fromTo(
+        pills,
+        { x: -90, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.32, ease: "power3.out", stagger: 0.035 },
+        0.02
+      );
+      // ...then scale-swap: the row shrinks + fades (power2.in) as the underline pops in (back.out).
+      const TRIGGER = 0.52;
+      const EXIT_DUR = 0.3;
+      const OVERLAP = 0.15;
+      tl.fromTo(
+        pillsWrap,
+        { scale: 1, opacity: 1 },
+        { scale: 0.7, opacity: 0, duration: EXIT_DUR, ease: "power2.in" },
+        TRIGGER
+      );
+      tl.fromTo(
+        line,
+        { scale: 0.7, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.5, ease: "power3.out" },
+        TRIGGER + EXIT_DUR - OVERLAP
+      );
+
+      // Scene 2 (0.8–1.9s): wordmark per-letter fade-up above the line, soft clay bloom behind.
+      tl.fromTo(
+        chars,
+        { y: 46, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.55, ease: "power3.out", stagger: 0.05 },
+        0.8
+      );
+      tl.fromTo(
+        glow,
+        { opacity: 0, scale: 0.85 },
+        { opacity: 0.2, scale: 1, duration: 1.0, ease: "power2.out" },
+        0.9
+      );
+
+      // Scene 3 (1.9–2.6s): tagline fades up beneath.
+      tl.fromTo(
+        tagline,
+        { y: 28, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.65, ease: "power3.out" },
+        1.9
+      );
+
+      // Scene 4 (1.9–3.0s): near-imperceptible settle through the hold...
+      tl.fromTo(
+        lockup,
+        { scale: 1 },
+        { scale: 1.02, duration: 1.1, ease: "none" },
+        1.9
+      );
+      // ...final frame owns its exit: fade to ink over the last 0.3s.
+      tl.fromTo(fade, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.in" }, 2.7);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["07-outro"] = tl;
+    })();
+  </script>
+</template>

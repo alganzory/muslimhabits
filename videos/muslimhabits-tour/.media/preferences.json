@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "preferences": {
+    "destination": {
+      "value": "shorts",
+      "confirmed_in": [
+        "muslimhabits-tour"
+      ],
+      "updated_at": "2026-09-21T16:20:09.596Z"
+    },
+    "aspect": {
+      "value": "1080x1920",
+      "confirmed_in": [
+        "muslimhabits-tour"
+      ],
+      "updated_at": "2026-09-21T16:20:09.640Z"
+    },
+    "language": {
+      "value": "en",
+      "confirmed_in": [
+        "muslimhabits-tour"
+      ],
+      "updated_at": "2026-09-21T16:20:09.699Z"
+    },
+    "flow": {
+      "value": "automation",
+      "confirmed_in": [
+        "muslimhabits-tour"
+      ],
+      "updated_at": "2026-09-21T16:20:09.735Z"
+    },
+    "storyboard": {
+      "value": "no",
+      "confirmed_in": [
+        "muslimhabits-tour"
+      ],
+      "updated_at": "2026-09-21T16:20:09.772Z"
+    },
+    "style_preset.product-launch-video": {
+      "value": "code-editorial",
+      "confirmed_in": [
+        "muslimhabits-tour"
+      ],
+      "updated_at": "2026-09-21T16:20:33.570Z"
+    }
+  },
+  "sightings": {}
+}

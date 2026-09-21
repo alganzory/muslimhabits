@@ -1,0 +1,433 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    @font-face {
+      font-family: "Newsreader";
+      src: url("assets/fonts/Newsreader-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "Inter";
+      src: url("assets/fonts/Inter-400.woff2") format("woff2");
+      font-weight: 400 500;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "Inter";
+      src: url("assets/fonts/Inter-700.woff2") format("woff2");
+      font-weight: 600 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "JetBrains Mono";
+      src: url("assets/fonts/JetBrainsMono-400.woff2") format("woff2");
+      font-weight: 400 500;
+      font-style: normal;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      container-type: size;
+    }
+    #presets-04-ground {
+      position: absolute;
+      inset: 0;
+      background: #141414;
+    }
+    #presets-04-head,
+    #presets-04-device {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* ---------- headline block (y 200–500) ---------- */
+    #presets-04-kicker {
+      position: absolute;
+      left: 120px;
+      top: 286px;
+      margin: 0;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 500;
+      font-size: 28px;
+      line-height: 1;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #91918b;
+      white-space: nowrap;
+    }
+    #presets-04-kicker .presets-04-spike {
+      color: #be5b3d;
+      margin-right: 0.35em;
+    }
+    #presets-04-headline {
+      position: absolute;
+      left: 120px;
+      top: 340px;
+      margin: 0;
+      font-family: "Newsreader", Georgia, serif;
+      font-weight: 400;
+      font-size: 84px;
+      line-height: 1.06;
+      letter-spacing: -0.018em;
+      color: #f9f8f4;
+      white-space: nowrap;
+    }
+    #presets-04-headline .presets-04-word {
+      display: inline-block;
+      margin-right: 0.22em;
+    }
+    #presets-04-headline .presets-04-word:last-child {
+      margin-right: 0;
+    }
+
+    /* ---------- shared phone slab ---------- */
+    #presets-04-phone {
+      position: absolute;
+      left: 120px;
+      top: 560px;
+      width: 840px;
+      height: 1240px;
+      box-sizing: border-box;
+      border: 1px solid #333331;
+      border-radius: 64px;
+      background: #141414;
+      overflow: hidden;
+    }
+    #presets-04-screen {
+      position: absolute;
+      inset: 0;
+      padding: 48px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+    }
+    #presets-04-clock {
+      font-family: "Inter", sans-serif;
+      font-weight: 500;
+      font-size: 22px;
+      line-height: 1;
+      color: #91918b;
+    }
+    #presets-04-title {
+      margin: 20px 0 0;
+      font-family: "Newsreader", Georgia, serif;
+      font-weight: 400;
+      font-size: 54px;
+      line-height: 1.1;
+      letter-spacing: -0.018em;
+      color: #f9f8f4;
+    }
+    #presets-04-section {
+      margin: 20px 0 22px;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 500;
+      font-size: 18px;
+      line-height: 1;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #91918b;
+    }
+    #presets-04-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .presets-04-card {
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      padding: 20px 26px;
+      border: 1px solid #333331;
+      border-radius: 20px;
+      background: #2a2a29;
+      transform-origin: 50% 50%;
+    }
+    .presets-04-ripple {
+      position: absolute;
+      left: 72%;
+      top: 50%;
+      width: 120px;
+      height: 120px;
+      margin: -60px 0 0 -60px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(190, 91, 61, 0.55) 0%, rgba(190, 91, 61, 0.18) 55%, rgba(190, 91, 61, 0) 72%);
+      opacity: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .presets-04-card-body {
+      position: relative;
+      z-index: 1;
+    }
+    .presets-04-card-title {
+      margin: 0;
+      font-family: "Newsreader", Georgia, serif;
+      font-weight: 400;
+      font-size: 32px;
+      line-height: 1.15;
+      letter-spacing: -0.012em;
+      color: #f9f8f4;
+    }
+    .presets-04-card-desc {
+      margin: 6px 0 0;
+      font-family: "Inter", sans-serif;
+      font-weight: 400;
+      font-size: 21px;
+      line-height: 1.35;
+      color: #91918b;
+      white-space: nowrap;
+    }
+    .presets-04-card-sched {
+      margin: 10px 0 0;
+      font-family: "Inter", sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 1.2;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #91918b;
+    }
+    #presets-04-custom {
+      margin: 24px 0 0;
+      font-family: "Inter", sans-serif;
+      font-weight: 400;
+      font-size: 21px;
+      line-height: 1.2;
+      color: #91918b;
+      text-decoration: underline;
+      text-decoration-color: #474643;
+      text-underline-offset: 5px;
+    }
+
+    /* ---------- confirmation pill (bottom of screen, above the 12% keep-out) ---------- */
+    #presets-04-confirm {
+      position: absolute;
+      left: 48px;
+      right: 48px;
+      top: 1036px; /* phone-local → canvas y 1596–1688 */
+      height: 92px;
+      box-sizing: border-box;
+      padding: 0 14px;
+      border: 1px solid #474643;
+      border-radius: 46px;
+      background: #2a2a29;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    #presets-04-add {
+      flex: 1 1 auto;
+      height: 64px;
+      border-radius: 32px;
+      background: #be5b3d;
+      color: #f9f8f4;
+      font-family: "Inter", sans-serif;
+      font-weight: 600;
+      font-size: 26px;
+      line-height: 64px;
+      text-align: center;
+    }
+    #presets-04-chip {
+      flex: 0 0 auto;
+      height: 64px;
+      box-sizing: border-box;
+      padding: 0 28px;
+      border: 1px solid #474643;
+      border-radius: 32px;
+      background: #34342f;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: "Inter", sans-serif;
+      font-weight: 500;
+      font-size: 22px;
+      color: #f9f8f4;
+    }
+    #presets-04-chip .presets-04-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #b9c7a4;
+    }
+  </style>
+
+  <div data-hf-id="hf-gpsm" id="root" data-composition-id="04-presets" data-start="0" data-duration="5.5" data-width="1080" data-height="1920">
+    <div data-hf-id="hf-9v5t" id="presets-04-ground" class="clip" data-start="0" data-duration="5.5" data-track-index="0"></div>
+
+    <div data-hf-id="hf-gjql" id="presets-04-head" class="clip" data-start="0" data-duration="5.5" data-track-index="1">
+      <p data-hf-id="hf-glhp" id="presets-04-kicker"><span data-hf-id="hf-09rc" class="presets-04-spike">✱</span>Add a habit</p>
+      <h1 data-hf-id="hf-ee6n" id="presets-04-headline"><span data-hf-id="hf-d27f" class="presets-04-word">Start</span><span data-hf-id="hf-i3gh" class="presets-04-word">from</span><span data-hf-id="hf-2lx4" class="presets-04-word">a</span><span data-hf-id="hf-t10s" class="presets-04-word">preset.</span></h1>
+    </div>
+
+    <div data-hf-id="hf-1ujs" id="presets-04-device" class="clip" data-start="0" data-duration="5.5" data-track-index="2">
+      <div data-hf-id="hf-lj9r" id="presets-04-phone">
+        <div data-hf-id="hf-pfep" id="presets-04-screen">
+          <div data-hf-id="hf-gdv1" id="presets-04-clock">9:41</div>
+          <h2 data-hf-id="hf-3roo" id="presets-04-title">New habit</h2>
+          <div data-hf-id="hf-dd2a" id="presets-04-section">Presets</div>
+          <div data-hf-id="hf-t5u5" id="presets-04-list">
+            <div data-hf-id="hf-baif" class="presets-04-card" data-preset="0">
+              <div data-hf-id="hf-mvqs" class="presets-04-ripple"></div>
+              <div data-hf-id="hf-iqg9" class="presets-04-card-body">
+                <p data-hf-id="hf-hvq2" class="presets-04-card-title">Read Qur'an</p>
+                <p data-hf-id="hf-rglk" class="presets-04-card-desc">A daily portion, however short.</p>
+                <p data-hf-id="hf-zzpo" class="presets-04-card-sched">Every day</p>
+              </div>
+            </div>
+            <div data-hf-id="hf-7cee" class="presets-04-card" data-preset="1">
+              <div data-hf-id="hf-19ho" class="presets-04-ripple"></div>
+              <div data-hf-id="hf-uau5" class="presets-04-card-body">
+                <p data-hf-id="hf-51lr" class="presets-04-card-title">Morning Adhkar</p>
+                <p data-hf-id="hf-y1sq" class="presets-04-card-desc">Remembrance after Fajr, before the day starts.</p>
+                <p data-hf-id="hf-vz50" class="presets-04-card-sched">Every day</p>
+              </div>
+            </div>
+            <div data-hf-id="hf-3ead" class="presets-04-card" data-preset="2">
+              <div data-hf-id="hf-02kl" class="presets-04-ripple"></div>
+              <div data-hf-id="hf-vhr8" class="presets-04-card-body">
+                <p data-hf-id="hf-27qb" class="presets-04-card-title">Evening Adhkar</p>
+                <p data-hf-id="hf-jdbr" class="presets-04-card-desc">Remembrance between Asr and Maghrib.</p>
+                <p data-hf-id="hf-us7x" class="presets-04-card-sched">Every day</p>
+              </div>
+            </div>
+            <div data-hf-id="hf-vpjm" class="presets-04-card" data-preset="3" id="presets-04-kahf">
+              <div data-hf-id="hf-46ne" class="presets-04-ripple" id="presets-04-ripple"></div>
+              <div data-hf-id="hf-v3g7" class="presets-04-card-body">
+                <p data-hf-id="hf-cktd" class="presets-04-card-title">Read Surah Al-Kahf</p>
+                <p data-hf-id="hf-iytf" class="presets-04-card-desc">The Friday reading.</p>
+                <p data-hf-id="hf-7ylp" class="presets-04-card-sched">Fridays</p>
+              </div>
+            </div>
+            <div data-hf-id="hf-q443" class="presets-04-card" data-preset="4">
+              <div data-hf-id="hf-0gvm" class="presets-04-ripple"></div>
+              <div data-hf-id="hf-wada" class="presets-04-card-body">
+                <p data-hf-id="hf-m4ze" class="presets-04-card-title">Fast Monday &amp; Thursday</p>
+                <p data-hf-id="hf-hzik" class="presets-04-card-desc">The twice-weekly voluntary fast.</p>
+                <p data-hf-id="hf-edyp" class="presets-04-card-sched">Mon · Thu</p>
+              </div>
+            </div>
+          </div>
+          <div data-hf-id="hf-xq5d" id="presets-04-custom">Or create a custom habit</div>
+        </div>
+
+        <div data-hf-id="hf-ambn" id="presets-04-confirm">
+          <div data-hf-id="hf-kdnr" id="presets-04-add">Add habit</div>
+          <div data-hf-id="hf-96e5" id="presets-04-chip"><span data-hf-id="hf-3avq" class="presets-04-dot"></span>Fridays</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.querySelector('[data-composition-id="04-presets"]');
+      const q = (sel) => root.querySelector(sel);
+      const qa = (sel) => root.querySelectorAll(sel);
+      const tl = gsap.timeline({ paused: true });
+
+      // ---- Scene 1 (0.0–1.0s): kicker + headline reveal in the upper third ----
+      tl.fromTo(
+        q("#presets-04-kicker"),
+        { opacity: 0, y: 18 },
+        { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" },
+        0.05,
+      );
+      tl.fromTo(
+        qa("#presets-04-headline .presets-04-word"),
+        { opacity: 0, y: 48 },
+        { opacity: 1, y: 0, duration: 0.65, ease: "power3.out", stagger: 0.07 },
+        0.15,
+      );
+      tl.fromTo(
+        q("#presets-04-section"),
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" },
+        0.35,
+      );
+
+      // ---- Scene 2 (0.5–2.6s): five preset cards cascade top→bottom ----
+      // dynamic-content-sequencing: each card's slot in the cascade is pre-computed
+      // once from its content length, so wordier cards earn a slightly longer gap.
+      const CARDS = Array.from(qa(".presets-04-card"));
+      const CONTENT = CARDS.map((el) => ({
+        el,
+        body: el.querySelector(".presets-04-card-desc").textContent,
+      }));
+      const BASE_DURATION = 0.18;
+      const SEC_PER_CHAR = 0.004;
+      const CASCADE_START = 0.5;
+      const ENTER_DUR = 0.7;
+      let cumulative = CASCADE_START;
+      const TIMELINE = CONTENT.map((entry) => {
+        const start = cumulative;
+        cumulative += BASE_DURATION + entry.body.length * SEC_PER_CHAR;
+        return { ...entry, start };
+      });
+      TIMELINE.forEach((entry) => {
+        tl.fromTo(
+          entry.el,
+          { opacity: 0, y: 40 },
+          { opacity: 1, y: 0, duration: ENTER_DUR, ease: "power3.out" },
+          entry.start,
+        );
+      });
+      tl.fromTo(
+        q("#presets-04-custom"),
+        { opacity: 0, y: 12 },
+        { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" },
+        2.15,
+      );
+
+      // ---- Scene 3 (2.8–3.8s): "Read Surah Al-Kahf" is tapped (press-release-spring) ----
+      const kahf = q("#presets-04-kahf");
+      const PRESS_START = 2.85;
+      const PRESS_DUR = 0.14;
+      const RELEASE_START = PRESS_START + PRESS_DUR;
+      const RELEASE_DUR = 0.55;
+      tl.to(kahf, { scale: 0.965, duration: PRESS_DUR, ease: "power1.in" }, PRESS_START);
+      tl.to(kahf, { scale: 1, duration: RELEASE_DUR, ease: "back.out(1.6)" }, RELEASE_START);
+      tl.fromTo(
+        kahf,
+        { borderColor: "#333331", backgroundColor: "#2a2a29" },
+        { borderColor: "#be5b3d", backgroundColor: "#34342f", duration: 0.3, ease: "power2.out" },
+        RELEASE_START,
+      );
+      // clay press ripple: grows from the tap point inside the card, then decays
+      const ripple = q("#presets-04-ripple");
+      tl.fromTo(
+        ripple,
+        { scale: 0.2, opacity: 0 },
+        { scale: 7, opacity: 0.9, duration: 0.45, ease: "power2.out" },
+        RELEASE_START,
+      );
+      tl.to(ripple, { opacity: 0, duration: 0.5, ease: "power2.in" }, RELEASE_START + 0.4);
+
+      // ---- Scene 4 (3.8–5.0s): confirmation pill slides up, then holds ----
+      tl.fromTo(
+        q("#presets-04-confirm"),
+        { opacity: 0, y: 56 },
+        { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" },
+        3.85,
+      );
+      tl.fromTo(
+        q("#presets-04-add"),
+        { opacity: 0, x: -14 },
+        { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" },
+        4.0,
+      );
+      tl.fromTo(
+        q("#presets-04-chip"),
+        { opacity: 0, x: 18 },
+        { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" },
+        4.1,
+      );
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["04-presets"] = tl;
+    })();
+  </script>
+</template>
