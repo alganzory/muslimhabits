@@ -115,7 +115,7 @@ The following are explicitly outside v1:
 These were in scope in an earlier draft and were cut to keep v1 to a weekend or two. They are listed in the order they would be added back:
 
 1. **Web push notifications** — delivery while the application is closed. This requires a service worker, VAPID credentials, a subscription table, a delivery ledger, a denormalized `next_reminder_at` kept fresh by triggers, and a cron worker with per-subscription fan-out and deduplication. It was over half the original build, and it does not work on iOS without an installed PWA. v1 ships in-app reminders instead — see 7.9.
-2. **Longest streak, seven-day completion rate, and the dedicated Stats screen.** Longest streak is what forces a full-history walk. Current streak and a thirty-day rate cover the felt need and fit on cards the user already sees.
+2. **Seven-day completion rate.** Longest streak and the dedicated Stats screen were also on this list; they moved back into v1 on 2026-09-22 (see 7.10).
 3. **Excluding archived periods from statistics.** Needs either an archive-period table or an `activated_on` column. v1 accepts the inaccuracy.
 4. **Manual habit reordering.**
 5. **Database-stored, admin-editable presets.**
@@ -669,12 +669,13 @@ The interface must not promise guaranteed delivery. Where a reminder time is set
 
 ## 7.10 Statistics
 
-There is no Stats screen in v1. Statistics appear on the screens where they are already relevant:
+Statistics appear on the screens where they are already relevant, plus a dedicated Stats screen:
 
 * **Today** — completed and due counts for the day, and the current streak on each habit card.
 * **Habits** — the thirty-day completion rate on each active habit row.
+* **Stats** (`/stats`) — the current streak and the longest streak for each habit, active habits first and archived habits beneath them.
 
-That is the whole set: current streak and a thirty-day completion rate. Longest streak, seven-day rates, and cross-habit aggregates are deferred; longest streak in particular is what forces a walk over the habit’s entire history.
+That is the whole set: current streak, longest streak, and a thirty-day completion rate. Seven-day rates and cross-habit aggregates are deferred. Longest streak walks the habit’s entire history; the application already loads every completion (§13 sizes v1 at dozens of habits), so this needs no new query.
 
 No charts are required.
 
@@ -719,6 +720,17 @@ Example:
 A habit scheduled Monday, Wednesday, and Friday was completed Monday and Wednesday. On Friday morning, its current streak remains 2. If Friday ends without completion, the streak becomes 0.
 
 Missed occurrences are calculated from the schedule; they do not require stored “missed” records.
+
+### Longest streak
+
+The longest run of consecutive scheduled occurrences ever completed, from the habit’s `start_date` to today, or to its archive date if it is archived.
+
+Rules:
+
+* The same rules as the current streak apply: unscheduled days do not break a run, and today does not break one until the local date ends.
+* The longest streak is never smaller than the current streak.
+* A habit with no completions has a longest streak of zero.
+* Days during which the habit sat archived and was later restored count as misses, as they do in the completion rate. See 7.7.
 
 ---
 
@@ -772,6 +784,7 @@ Recommended route structure:
 /habits
 /habits/new
 /habits/:id/edit
+/stats
 /settings
 ```
 
@@ -781,6 +794,7 @@ Authenticated application navigation contains:
 
 * Today
 * Habits
+* Stats
 * Settings
 
 On narrow screens, use a bottom navigation bar.
@@ -1228,6 +1242,8 @@ Display `—` rather than `0%`.
 * A missed elapsed occurrence resets the current streak.
 * Current streak is shown on each Today card.
 * Thirty-day completion rate is shown on each active Habits row.
+* Current and longest streak are shown for each habit on the Stats screen.
+* Longest streak is never smaller than current streak.
 * Dates before `start_date` are excluded.
 * The current incomplete day is excluded until it ends.
 * A period with no elapsed occurrences shows `—`.
@@ -1306,6 +1322,7 @@ The questions this document previously left open are now decided, and the decisi
 | Weekday and Weekend semantics | Locale-dependent | 6.3 |
 | Preset storage | A TypeScript constant, not a table | 6.2, 10.2 |
 | Preset habit titles | Copied at creation, never retranslated | 7.6 |
+| Stats screen and longest streak | In v1 at `/stats`, a fourth navigation item (moved from v2, 2026-09-22) | 4, 7.10, 8 |
 
 ### Open
 

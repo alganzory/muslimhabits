@@ -5,7 +5,7 @@
 MuslimHabits: bilingual (en/ar, full RTL) Islamic habit tracker. Next.js
 **Pages Router** + TypeScript + Tailwind v4 + Supabase (Postgres, Auth, RLS, db
 functions). The main screens (`/today`, `/habits`, `/habits/new`,
-`/habits/[id]/edit`, `/settings`) run on the real database, behind email and
+`/habits/[id]/edit`, `/stats`, `/settings`) run on the real database, behind email and
 password auth, English-only and LTR-only for now. Every read and write goes
 through `lib/data/api.ts`, which is the only module that talks to Supabase;
 `components/data/AppDataProvider.tsx` is its only consumer. Still unbuilt:

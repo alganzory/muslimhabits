@@ -218,8 +218,8 @@ export function recentOccurrences(
  *   has been counted so far, which is the run that ended there.
  * - A newly created habit is 0 until its first completion.
  *
- * There is no longest streak in v1 — that is what would force a walk over the
- * habit's entire history (§4).
+ * `longestStreak` below applies the same rules over the whole history, so it
+ * is never smaller than this.
  */
 export function currentStreak(
   habit: Schedulable,
@@ -245,6 +245,48 @@ export function currentStreak(
   }
 
   return streak;
+}
+
+/**
+ * Longest streak: the longest run of consecutive scheduled occurrences ever
+ * completed, over the habit's entire history (§7.10). Same rules as
+ * `currentStreak` — unscheduled days are skipped and a still-incomplete today
+ * is not a miss — so the current run always counts as a candidate.
+ *
+ * Walks forwards from `start_date` to today, or to the archive date if that is
+ * earlier. The archive date is resolved once instead of once per day through
+ * `isScheduledOn`, since this is the one full-history walk in the app.
+ * Archived-and-restored periods count as misses, as in the rate (§7.7).
+ */
+export function longestStreak(
+  habit: Schedulable,
+  completedDates: ReadonlySet<IsoDate>,
+  today: IsoDate,
+  timezone: string,
+): number {
+  const archivedOn = archivedLocalDate(habit, timezone);
+  const last = archivedOn !== null && archivedOn < today ? archivedOn : today;
+  const floor = addDays(today, -MAX_WALK_DAYS);
+
+  let best = 0;
+  let run = 0;
+
+  for (
+    let date = habit.start_date > floor ? habit.start_date : floor;
+    date <= last;
+    date = addDays(date, 1)
+  ) {
+    if (!habit.days_of_week.includes(weekdayOf(date))) continue;
+
+    if (completedDates.has(date)) {
+      run += 1;
+      if (run > best) best = run;
+    } else if (date !== today) {
+      run = 0;
+    }
+  }
+
+  return best;
 }
 
 /**
