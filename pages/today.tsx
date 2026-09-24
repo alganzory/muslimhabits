@@ -96,6 +96,11 @@ export default function TodayPage() {
                   ? "Nothing due"
                   : `${doneCount} of ${dueToday.length} done`}
               </p>
+              {dueToday.length > 0 && doneCount === dueToday.length && (
+                <p role="status" className="mt-1 text-sm text-sage-soft">
+                  All done for today
+                </p>
+              )}
             </div>
 
             <LinkButton href="/habits/new" size="sm" variant="secondary">
