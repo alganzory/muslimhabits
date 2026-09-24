@@ -6,7 +6,7 @@ import { HabitCard } from "@/components/today/HabitCard";
 import { LinkButton } from "@/components/ui/Button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { withAuth } from "@/lib/auth/guard";
-import { formatLocalDate } from "@/lib/habits/format";
+import { formatHijriDate, formatLocalDate } from "@/lib/habits/format";
 import {
   datesFor,
   isActive,
@@ -58,6 +58,8 @@ export default function TodayPage() {
     return byHabit;
   }, [completions, today]);
 
+  const hijriDate = useMemo(() => formatHijriDate(today, "en"), [today]);
+
   const doneCount = dueToday.filter((habit) =>
     completedToday.has(habit.id),
   ).length;
@@ -86,6 +88,9 @@ export default function TodayPage() {
                   month: "long",
                 })}
               </h1>
+              {hijriDate && (
+                <p className="mt-1 text-sm text-muted">{hijriDate}</p>
+              )}
               <p className="mt-3 text-sm text-muted tabular-nums">
                 {dueToday.length === 0
                   ? "Nothing due"
