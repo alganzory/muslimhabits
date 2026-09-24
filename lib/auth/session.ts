@@ -49,6 +49,32 @@ export async function signUpWithPassword(
   return { ok: true };
 }
 
+/**
+ * §7.1: "Password reset using Supabase's standard email flow."
+ *
+ * The browser client uses PKCE, so the code verifier is stored in a cookie
+ * here and the emailed link only completes in this same browser — the
+ * exchange happens in `/auth/reset-password`'s getServerSideProps. Supabase
+ * answers the same way whether or not the address has an account, which keeps
+ * this screen from revealing who is registered.
+ */
+export async function requestPasswordReset(email: string): Promise<AuthResult> {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/auth/reset-password`,
+  });
+
+  return error ? { ok: false, message: authMessage(error) } : { ok: true };
+}
+
+/** Sets a new password for the session the reset link started. */
+export async function updatePassword(password: string): Promise<AuthResult> {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.auth.updateUser({ password });
+
+  return error ? { ok: false, message: authMessage(error) } : { ok: true };
+}
+
 export async function signOut(): Promise<void> {
   await createSupabaseBrowserClient().auth.signOut();
 }
@@ -73,6 +99,11 @@ function authMessage(error: AuthError): string {
     // than anything written here.
     case "weak_password":
       return error.message;
+    case "same_password":
+      return "Choose a password different from your current one.";
+    case "session_not_found":
+    case "session_expired":
+      return "This reset link has expired. Request a new one.";
     case "validation_failed":
       return "Enter a valid email address.";
     case "over_request_rate_limit":

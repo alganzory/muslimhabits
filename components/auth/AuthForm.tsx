@@ -1,8 +1,7 @@
-import Head from "next/head";
 import { useRouter } from "next/router";
 import { useState, type FormEvent, type ReactNode } from "react";
 
-import { Wordmark } from "@/components/layout/Wordmark";
+import { AuthScreen } from "@/components/auth/AuthScreen";
 import { Button } from "@/components/ui/Button";
 import { Field, TextInput } from "@/components/ui/Field";
 import { safeNext } from "@/lib/auth/guard";
@@ -11,11 +10,7 @@ import type { AuthResult } from "@/lib/auth/session";
 /**
  * Shared by sign in (§7.1) and sign up. The two screens differ only in their
  * heading, their submit label, which password autocomplete they ask for, and
- * what they do with the credentials.
- *
- * These pages render outside the app shell, so they carry their own centred
- * layout. Spacing is logical (`text-start`, `gap`) rather than left/right,
- * which is what keeps the RTL pass cheap (§7.11).
+ * what they do with the credentials. The surrounding layout is `AuthScreen`.
  */
 export function AuthForm({
   title,
@@ -67,60 +62,46 @@ export function AuthForm({
   }
 
   return (
-    <>
-      <Head>
-        <title>{title}</title>
-      </Head>
+    <AuthScreen title={title} heading={heading} intro={intro} footer={footer}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-6" noValidate>
+        <Field label="Email">
+          {(fieldProps) => (
+            <TextInput
+              {...fieldProps}
+              type="email"
+              value={email}
+              autoComplete="email"
+              required
+              placeholder="you@example.com"
+              onChange={(event) => setEmail(event.target.value)}
+              autoFocus
+            />
+          )}
+        </Field>
 
-      <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-8 px-5 py-12">
-        <div className="flex flex-col gap-3 text-start">
-          <Wordmark />
-          <h1 className="font-display text-3xl text-cream">{heading}</h1>
-          <p className="text-sm leading-relaxed text-muted">{intro}</p>
-        </div>
+        <Field label="Password" hint={passwordHint}>
+          {(fieldProps) => (
+            <TextInput
+              {...fieldProps}
+              type="password"
+              value={password}
+              autoComplete={passwordAutoComplete}
+              required
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          )}
+        </Field>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-6" noValidate>
-          <Field label="Email">
-            {(fieldProps) => (
-              <TextInput
-                {...fieldProps}
-                type="email"
-                value={email}
-                autoComplete="email"
-                required
-                placeholder="you@example.com"
-                onChange={(event) => setEmail(event.target.value)}
-                autoFocus
-              />
-            )}
-          </Field>
+        {error ? (
+          <p role="alert" className="text-sm text-clay-soft">
+            {error}
+          </p>
+        ) : null}
 
-          <Field label="Password" hint={passwordHint}>
-            {(fieldProps) => (
-              <TextInput
-                {...fieldProps}
-                type="password"
-                value={password}
-                autoComplete={passwordAutoComplete}
-                required
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            )}
-          </Field>
-
-          {error ? (
-            <p role="alert" className="text-sm text-clay-soft">
-              {error}
-            </p>
-          ) : null}
-
-          <Button type="submit" disabled={busy}>
-            {busy ? "Just a moment…" : submitLabel}
-          </Button>
-        </form>
-
-        <p className="text-sm text-muted">{footer}</p>
-      </main>
-    </>
+        <Button type="submit" disabled={busy}>
+          {busy ? "Just a moment…" : submitLabel}
+        </Button>
+      </form>
+    </AuthScreen>
   );
 }

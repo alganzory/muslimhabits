@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AuthForm } from "@/components/auth/AuthForm";
+import { AUTH_LINK_CLASS } from "@/components/auth/AuthScreen";
 import { withoutAuth } from "@/lib/auth/guard";
 import { signInWithPassword } from "@/lib/auth/session";
 import type { PageWithLayout } from "@/lib/page";
@@ -15,13 +16,17 @@ const SignInPage: PageWithLayout = () => (
     onSubmit={signInWithPassword}
     footer={
       <>
-        New here?{" "}
-        <Link
-          href="/auth/sign-up"
-          className="text-clay-soft underline underline-offset-2 transition-colors hover:text-cream"
-        >
-          Create an account
-        </Link>
+        <p>
+          <Link href="/auth/forgot-password" className={AUTH_LINK_CLASS}>
+            Forgot password?
+          </Link>
+        </p>
+        <p>
+          New here?{" "}
+          <Link href="/auth/sign-up" className={AUTH_LINK_CLASS}>
+            Create an account
+          </Link>
+        </p>
       </>
     }
   />

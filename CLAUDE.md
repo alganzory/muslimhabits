@@ -9,7 +9,7 @@ functions). The main screens (`/today`, `/habits`, `/habits/new`,
 password auth, English-only and LTR-only for now. Every read and write goes
 through `lib/data/api.ts`, which is the only module that talks to Supabase;
 `components/data/AppDataProvider.tsx` is its only consumer. Still unbuilt:
-password reset, `/onboarding`, i18n/RTL, and the §12 reminder scheduler.
+`/onboarding`, i18n/RTL, and the §12 reminder scheduler.
 
 Because `/onboarding` does not exist, `lib/data/api.ts` adopts the browser's
 timezone once on first load, while the profile is still untouched — otherwise a
