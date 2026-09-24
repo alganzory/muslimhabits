@@ -136,6 +136,8 @@ export function formatRate(rate: number | null, locale = "en"): string {
  */
 export function formatHijriDate(date: IsoDate, locale = "en"): string | null {
   const [y, m, d] = date.split("-").map(Number);
+  // `today` is empty until the profile loads; there is no date to show yet.
+  if (!y || !m || !d) return null;
   const formatter = new Intl.DateTimeFormat(`${locale}-u-ca-islamic-umalqura`, {
     day: "numeric",
     month: "long",
