@@ -15,6 +15,7 @@ import {
   type PermissionState,
 } from "@/lib/notifications";
 import type { Locale } from "@/lib/types";
+import { version } from "@/package.json";
 
 /**
  * §8: "Settings contains exactly: Language, Timezone, Notification permission
@@ -160,6 +161,8 @@ export default function SettingsPage() {
           />
         </section>
       )}
+
+      <p className="mt-10 text-sm text-muted">Version {version}</p>
     </>
   );
 }
