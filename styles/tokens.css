@@ -27,6 +27,10 @@
   --color-clay-deep: #175c3b; /* hover/pressed fills, illustration */
   --color-clay-soft: #9fd4b4; /* accent text, hover tint, subtle highlights */
 
+  /* Errors — red, so a failure never reads as an action (clay) or as done
+     (sage). 7.7:1 on ink, 6.0:1 on surface. */
+  --color-danger: #f28b82;
+
   /* Completed state — deliberately not clay, so "done" never reads as "action" */
   --color-sage: #7f9166;
   --color-sage-soft: #b9c7a4;

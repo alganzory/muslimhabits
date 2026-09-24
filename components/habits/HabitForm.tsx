@@ -186,7 +186,7 @@ export function HabitForm({
       </div>
 
       {formError ? (
-        <p role="alert" className="text-sm text-clay-soft">
+        <p role="alert" className="text-sm text-danger">
           {formError}
         </p>
       ) : null}

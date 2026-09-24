@@ -88,7 +88,7 @@ export default function SettingsPage() {
       ) : (
         <section className="mt-10">
           {saveError ? (
-            <p role="alert" className="mb-6 text-sm text-clay-soft">
+            <p role="alert" className="mb-6 text-sm text-danger">
               {saveError}
             </p>
           ) : null}

@@ -99,7 +99,7 @@ const ForgotPasswordPage: PageWithLayout = () => {
         </Field>
 
         {error ? (
-          <p role="alert" className="text-sm text-clay-soft">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         ) : null}

@@ -46,7 +46,7 @@ export function Field({
       })}
 
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-sm text-clay-soft">
+        <p id={`${id}-error`} role="alert" className="text-sm text-danger">
           {error}
         </p>
       ) : hint ? (

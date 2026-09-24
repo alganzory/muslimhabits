@@ -148,7 +148,7 @@ export default function HabitsPage() {
           </header>
 
           {actionError ? (
-            <p role="alert" className="mt-6 text-sm text-clay-soft">
+            <p role="alert" className="mt-6 text-sm text-danger">
               {actionError}
             </p>
           ) : null}

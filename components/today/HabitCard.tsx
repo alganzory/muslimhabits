@@ -98,7 +98,7 @@ export function HabitCard({
       </div>
 
       {failure ? (
-        <p role="alert" className="mt-3 text-sm text-clay-soft">
+        <p role="alert" className="mt-3 text-sm text-danger">
           {failure}
         </p>
       ) : null}

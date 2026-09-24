@@ -23,7 +23,8 @@ base layer.
 | `cream`                        | `text-cream`                      | primary text                              |
 | `muted`                        | `text-muted`                      | secondary text, labels, placeholders      |
 | `clay` / `clay-deep`           | `bg-clay hover:bg-clay-deep`      | **actions only** — buttons, active states |
-| `clay-soft`                    | `text-clay-soft`                  | error text, focus ring, subtle highlight  |
+| `clay-soft`                    | `text-clay-soft`                  | accent text, focus ring, subtle highlight |
+| `danger`                       | `text-danger`                     | **error text only**                       |
 | `sage` / `sage-soft`           | `bg-sage`                         | **completed** state only                  |
 | `radius-control` / `-card` / `-pill` | `rounded-control`, `rounded-card`, `rounded-pill` | inputs & buttons; cards; bars & switches |
 
@@ -92,7 +93,7 @@ logical properties from the first line so that pass is nearly free.
 - Header pattern: `<header className="flex items-center justify-between gap-4">`
   with `<h1 className="text-3xl text-cream md:text-4xl">` and a small secondary
   `LinkButton`. Sections below start at `mt-10`.
-- Inline action errors: `<p role="alert" className="text-sm text-clay-soft">`.
+- Inline action errors: `<p role="alert" className="text-sm text-danger">`.
 
 ## Before you finish
 
