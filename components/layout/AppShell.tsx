@@ -36,7 +36,7 @@ function SideNav({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Main"
-      className="hidden w-56 shrink-0 border-e border-border-soft bg-ink-raised px-4 py-8 md:block"
+      className="hidden w-64 shrink-0 border-e border-border-soft bg-ink-raised px-4 py-8 md:block"
     >
       <div className="px-3">
         <Wordmark />
