@@ -46,3 +46,6 @@ next-env.d.ts
 
 # HyperFrames preview cache
 videos/**/.thumbnails/
+
+# Claude Code worktrees
+.claude/worktrees/
