@@ -20,10 +20,12 @@
   --color-cream: #f9f8f4; /* primary text, light surfaces */
   --color-muted: #7b7b74; /* secondary text */
 
-  /* Accent */
-  --color-clay: #be5b3d; /* buttons, active states */
-  --color-clay-deep: #b85e43; /* large fills, illustration */
-  --color-clay-soft: #dcaa99; /* hover tint, subtle highlights */
+  /* Accent — deep green. The `clay` names are kept so no component changes.
+     Contrast (WCAG): cream on clay 5.0:1, cream on clay-deep 7.5:1; clay on ink
+     3.5:1 (borders, rings, toggles); clay-soft text 8.6:1 on surface. */
+  --color-clay: #1f7a4d; /* buttons, active states */
+  --color-clay-deep: #175c3b; /* hover/pressed fills, illustration */
+  --color-clay-soft: #9fd4b4; /* accent text, hover tint, subtle highlights */
 
   /* Completed state — deliberately not clay, so "done" never reads as "action" */
   --color-sage: #7f9166;
