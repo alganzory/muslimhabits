@@ -115,7 +115,16 @@ export default function HabitsPage() {
       ) : (
         <>
           <header className="flex items-center justify-between gap-4">
-            <h1 className="text-3xl text-cream md:text-4xl">Habits</h1>
+            <h1 className="text-3xl text-cream md:text-4xl">
+              Habits
+              {active.length > 0 ? (
+                <span className="text-muted">
+                  <span aria-hidden="true"> · </span>
+                  <span className="sr-only">, </span>
+                  {active.length}
+                </span>
+              ) : null}
+            </h1>
             <div className="flex items-center gap-3">
               {active.length > 0 ? (
                 <div
