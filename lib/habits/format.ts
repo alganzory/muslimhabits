@@ -128,3 +128,20 @@ export function formatRate(rate: number | null, locale = "en"): string {
     maximumFractionDigits: 0,
   }).format(rate);
 }
+
+/**
+ * The Hijri date for a local calendar date, e.g. "Rabiʻ II 13, 1448 AH", using
+ * the Umm al-Qura calendar built into `Intl`. Returns null where the runtime
+ * lacks it — `Intl` would otherwise silently fall back to Gregorian.
+ */
+export function formatHijriDate(date: IsoDate, locale = "en"): string | null {
+  const [y, m, d] = date.split("-").map(Number);
+  const formatter = new Intl.DateTimeFormat(`${locale}-u-ca-islamic-umalqura`, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  if (!formatter.resolvedOptions().calendar.startsWith("islamic")) return null;
+  return formatter.format(new Date(Date.UTC(y, m - 1, d)));
+}
