@@ -3,6 +3,7 @@ import { useMemo } from "react";
 
 import { useAppData } from "@/components/data/AppDataProvider";
 import { HabitCard } from "@/components/today/HabitCard";
+import { TodayProgress } from "@/components/today/TodayProgress";
 import { LinkButton } from "@/components/ui/Button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { withAuth } from "@/lib/auth/guard";
@@ -91,16 +92,9 @@ export default function TodayPage() {
               {hijriDate && (
                 <p className="mt-1 text-sm text-muted">{hijriDate}</p>
               )}
-              <p className="mt-3 text-sm text-muted tabular-nums">
-                {dueToday.length === 0
-                  ? "Nothing due"
-                  : `${doneCount} of ${dueToday.length} done`}
-              </p>
-              {dueToday.length > 0 && doneCount === dueToday.length && (
-                <p role="status" className="mt-1 text-sm text-sage-soft">
-                  All done for today
-                </p>
-              )}
+              {dueToday.length === 0 ? (
+                <p className="mt-3 text-sm text-muted">Nothing due</p>
+              ) : null}
             </div>
 
             <LinkButton href="/habits/new" size="sm" variant="secondary">
@@ -108,7 +102,13 @@ export default function TodayPage() {
             </LinkButton>
           </header>
 
-          <section className="mt-10">
+          {dueToday.length > 0 ? (
+            <div className="mt-8">
+              <TodayProgress done={doneCount} due={dueToday.length} />
+            </div>
+          ) : null}
+
+          <section className={dueToday.length > 0 ? "mt-6" : "mt-10"}>
             {active.length === 0 ? (
               <EmptyState
                 message="You have not added any habits yet."

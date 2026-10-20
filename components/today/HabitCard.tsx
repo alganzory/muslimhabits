@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { OccurrenceRail } from "@/components/today/OccurrenceRail";
 import { Button } from "@/components/ui/Button";
+import { cx } from "@/lib/cx";
 import { formatClockTime, formatTimeInZone } from "@/lib/habits/format";
 import { currentStreak } from "@/lib/habits/schedule";
 import type { HabitCompletion, IsoDate, UserHabit } from "@/lib/types";
@@ -51,7 +52,12 @@ export function HabitCard({
   }
 
   return (
-    <li className="rounded-card border border-border-soft bg-surface px-5 py-4 transition-colors hover:border-border">
+    <li
+      className={cx(
+        "rounded-card border bg-surface px-5 py-4 transition-colors duration-500",
+        done ? "border-sage/35" : "border-border-soft hover:border-border",
+      )}
+    >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-xs tracking-[0.08em] text-muted tabular-nums">
@@ -65,12 +71,14 @@ export function HabitCard({
         </div>
 
         {done ? (
-          <span className="flex shrink-0 items-center gap-2 pt-1 text-sm text-sage-soft">
-            <CheckMark />
+          <span className="flex shrink-0 items-center gap-2 pt-0.5 text-sm text-sage-soft">
             <span className="tabular-nums">
               {completion.completed_at
                 ? formatTimeInZone(completion.completed_at, timezone)
                 : "Done"}
+            </span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-pill bg-sage text-ink animate-pop motion-reduce:animate-none">
+              <CheckMark />
             </span>
           </span>
         ) : (
@@ -92,7 +100,12 @@ export function HabitCard({
           today={today}
           timezone={timezone}
         />
-        <span className="text-xs text-muted">
+        <span
+          className={cx(
+            "text-xs tabular-nums",
+            streak === 0 ? "text-muted" : "text-sage-soft",
+          )}
+        >
           {streak === 0 ? "No streak yet" : `${streak} in a row`}
         </span>
       </div>
@@ -114,7 +127,7 @@ function CheckMark() {
       className="h-4 w-4"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.75"
+      strokeWidth="2.25"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
