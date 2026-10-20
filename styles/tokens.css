@@ -33,6 +33,45 @@
   --radius-control: 0.625rem;
   --radius-card: 0.875rem;
   --radius-pill: 999px;
+
+  /* Motion — small, one-shot acknowledgements of a completion. Nothing loops.
+     `animate-pop`: a check badge settling in. `animate-ping-once`: a single
+     soft ripple behind the Today ring when everything due is done.
+     `animate-draw`: a stroked check drawing itself (pathLength="1"). */
+  --animate-pop: pop 360ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  --animate-ping-once: ping-once 1100ms cubic-bezier(0, 0, 0.2, 1) 1 both;
+  --animate-draw: draw 520ms cubic-bezier(0.65, 0, 0.35, 1) 160ms both;
+
+  @keyframes pop {
+    from {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes ping-once {
+    from {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    to {
+      transform: scale(1.45);
+      opacity: 0;
+    }
+  }
+
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
 }
 
 @theme inline {

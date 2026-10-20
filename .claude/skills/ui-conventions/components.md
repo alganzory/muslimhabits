@@ -51,6 +51,14 @@ Import from `@/components/ui/<File>`. If one of these nearly fits, extend it
   shows the numeric percentage beside the bar (§7.10). `null` renders `—` and an
   empty track, never `0%`. Sage fill.
 
+## `ProgressRing.tsx`
+
+- **`ProgressRing`** — circular sibling of `ProgressBar`: `value` (0–1 or
+  `null`), accessible `label`, optional `size`/`stroke`, and `children` drawn in
+  the centre (put the number there — `—` for `null`, never `0%`). Sage arc that
+  fills once on mount and then follows the value. Today's progress card and the
+  Stats overview use it.
+
 ## `States.tsx`
 
 Every screen waits, fails and is empty the same way:
@@ -64,6 +72,8 @@ Every screen waits, fails and is empty the same way:
 
 - `components/layout/AppShell.tsx` — sidebar (md+) / bottom nav; applied by `_app`.
 - `components/layout/Wordmark.tsx` — the product name; auth screens and shell.
+- `hooks/useDrawn.ts` — false on first paint, true a frame later; lets a chart
+  animate from empty once instead of appearing filled.
 - `components/settings/SettingsRow.tsx` — `label`, `description`, `control`; one
   row on `/settings`.
 - `lib/cx.ts` — `cx(...)` joins class names, dropping falsy values.
