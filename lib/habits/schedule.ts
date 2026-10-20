@@ -310,11 +310,32 @@ export function thirtyDayRate(
   today: IsoDate,
   timezone: string,
 ): number | null {
+  return rateOf(
+    periodTally(habit, completedDates, today, timezone, RATE_WINDOW_DAYS),
+  );
+}
+
+/** The two sides of a completion rate, kept apart so habits can be summed. */
+export type Tally = { completed: number; elapsed: number };
+
+/**
+ * Completed and elapsed scheduled occurrences over today and the `days - 1`
+ * preceding local dates, under exactly the §7.10 rules `thirtyDayRate`
+ * documents: dates before `start_date`, after archiving, unscheduled dates,
+ * and a still-incomplete today are all left out of `elapsed`.
+ */
+export function periodTally(
+  habit: Schedulable,
+  completedDates: ReadonlySet<IsoDate>,
+  today: IsoDate,
+  timezone: string,
+  days: number,
+): Tally {
   let completed = 0;
   let elapsed = 0;
   let date = today;
 
-  for (let i = 0; i < RATE_WINDOW_DAYS; i += 1) {
+  for (let i = 0; i < days; i += 1) {
     if (date < habit.start_date) break;
 
     if (isScheduledOn(habit, date, timezone)) {
@@ -329,7 +350,70 @@ export function thirtyDayRate(
     date = addDays(date, -1);
   }
 
-  return elapsed === 0 ? null : completed / elapsed;
+  return { completed, elapsed };
+}
+
+/** Sum per-habit tallies into one, for the cross-habit overview on Stats. */
+export function sumTallies(tallies: readonly Tally[]): Tally {
+  return tallies.reduce(
+    (sum, tally) => ({
+      completed: sum.completed + tally.completed,
+      elapsed: sum.elapsed + tally.elapsed,
+    }),
+    { completed: 0, elapsed: 0 },
+  );
+}
+
+/** null when nothing has elapsed — the UI must render `—`, not `0%` (§7.10). */
+export function rateOf(tally: Tally): number | null {
+  return tally.elapsed === 0 ? null : tally.completed / tally.elapsed;
+}
+
+/**
+ * Across several habits, on one local date: how many had an occurrence and
+ * how many of those were completed. Feeds the daily bars on Stats.
+ */
+export function dayTally(
+  habits: readonly (Schedulable & { id: string })[],
+  byHabit: ReadonlyMap<string, Set<IsoDate>>,
+  date: IsoDate,
+  timezone: string,
+): { scheduled: number; completed: number } {
+  let scheduled = 0;
+  let completed = 0;
+
+  for (const habit of habits) {
+    if (!isScheduledOn(habit, date, timezone)) continue;
+    scheduled += 1;
+    if (byHabit.get(habit.id)?.has(date)) completed += 1;
+  }
+
+  return { scheduled, completed };
+}
+
+/**
+ * What one calendar date means for one habit, for the Stats calendar:
+ *
+ * - `outside` — before `start_date` or after today; the habit had no say.
+ * - `unscheduled` — the habit simply has no occurrence that day (§6.4).
+ * - `done` — a completion exists.
+ * - `pending` — today, scheduled, not done yet. Not a miss until the local
+ *   date ends (§7.10).
+ * - `missed` — an elapsed scheduled occurrence without a completion.
+ */
+export type DayState = "outside" | "unscheduled" | "done" | "pending" | "missed";
+
+export function dayState(
+  habit: Schedulable,
+  completedDates: ReadonlySet<IsoDate>,
+  date: IsoDate,
+  today: IsoDate,
+  timezone: string,
+): DayState {
+  if (date > today || date < habit.start_date) return "outside";
+  if (!isScheduledOn(habit, date, timezone)) return "unscheduled";
+  if (completedDates.has(date)) return "done";
+  return date === today ? "pending" : "missed";
 }
 
 /* --------------------------------------------------------------- lookups -- */
