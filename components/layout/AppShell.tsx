@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import type { ReactNode } from "react";
 
+import { BrandMark } from "@/components/layout/BrandMark";
 import { Wordmark } from "@/components/layout/Wordmark";
 import { cx } from "@/lib/cx";
 
@@ -38,7 +39,8 @@ function SideNav({ pathname }: { pathname: string }) {
       aria-label="Main"
       className="hidden w-64 shrink-0 border-e border-border-soft bg-ink-raised px-4 py-8 md:block"
     >
-      <div className="px-3">
+      <div className="flex items-center gap-2.5 px-3">
+        <BrandMark className="h-7 w-7" />
         <Wordmark />
       </div>
 

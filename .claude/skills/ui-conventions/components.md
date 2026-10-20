@@ -72,6 +72,8 @@ Every screen waits, fails and is empty the same way:
 
 - `components/layout/AppShell.tsx` — sidebar (md+) / bottom nav; applied by `_app`.
 - `components/layout/Wordmark.tsx` — the product name; auth screens and shell.
+- `components/layout/BrandMark.tsx` — the app mark (crescent tile), always beside
+  the `Wordmark`; size it with `h-*`/`w-*`.
 - `hooks/useDrawn.ts` — false on first paint, true a frame later; lets a chart
   animate from empty once instead of appearing filled.
 - `components/settings/SettingsRow.tsx` — `label`, `description`, `control`; one
